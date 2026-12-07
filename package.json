@@ -24,7 +24,7 @@
     "obs-websocket-js": "^5.0.8",
     "sass": "^1.108.2",
     "svelte": "^5.57.1",
-    "svelte-eslint-parser": "^1.10.1",
+    "svelte-eslint-parser": "^1.13.0",
     "terser": "^5.51.4",
     "typescript": "^6.0.3",
     "vite": "^8.4.0"
