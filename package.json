@@ -9,24 +9,24 @@
     "lint": "eslint . --ext .js,.ts,.svelte,.html --fix"
   },
   "devDependencies": {
-    "@fullhuman/postcss-purgecss": "^8.0.0",
+    "@fullhuman/postcss-purgecss": "^9.1.0",
     "@mdi/js": "^7.4.47",
     "@sveltejs/adapter-static": "^4.0.1",
-    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "bulma": "^1.0.4",
     "compare-versions": "^6.1.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-html": "^8.2.1",
     "eslint-plugin-svelte": "^3.24.1",
     "mdi-svelte": "^1.1.2",
     "neostandard": "^0.14.2",
     "obs-websocket-js": "^5.0.8",
     "sass": "^1.109.0",
-    "svelte": "^5.57.1",
+    "svelte": "^5.63.0",
     "svelte-eslint-parser": "^1.13.0",
     "terser": "^5.51.4",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.4"
   }
 }
