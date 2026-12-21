@@ -1,0 +1,51 @@
+name: PR build comment
+
+on:
+  workflow_run:
+    workflows: ['Pull request']
+    types: [completed]
+
+# Keep write access out of the PR build. Never check out PR code here.
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/pr.yml' &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    concurrency: pr-comment-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Find the open PR at the tested commit
+        id: pr
+        uses: actions/github-script@v9
+        with:
+          result-encoding: string
+          script: |
+            const run = context.payload.workflow_run
+            // GitHub can omit pull_requests for builds from forks.
+            const associated = run.pull_requests ?? []
+            const owner = run.head_repository.full_name.split('/')[0]
+            const { data } = await github.rest.pulls.list({
+              ...context.repo,
+              state: 'open',
+              head: `${owner}:${run.head_branch}`
+            })
+            const matches = data.filter(pr =>
+              pr.head.repo?.id === run.head_repository.id &&
+              pr.head.ref === run.head_branch &&
+              pr.head.sha === run.head_sha &&
+              (!associated.length || associated.some(p => p.number === pr.number))
+            )
+            return matches.length === 1 ? String(matches[0].number) : ''
+
+      - name: Update build result
+        if: steps.pr.outputs.result != ''
+        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
+        with:
+          number: ${{ steps.pr.outputs.result }}
+          header: obs-web-build
+          message: |
+            ${{ github.event.workflow_run.conclusion == 'success' && '✅ **Build passed**' || '❌ **Build failed**' }} for ${{ github.event.workflow_run.head_sha }} · [View run](${{ github.event.workflow_run.html_url }})
