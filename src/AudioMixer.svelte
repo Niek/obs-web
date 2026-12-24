@@ -1,5 +1,6 @@
 <script>
   import { onDestroy } from 'svelte'
+  import { SvelteSet } from 'svelte/reactivity'
   import { mdiAlertOctagon } from '@mdi/js'
   import Icon from 'mdi-svelte'
   import { obs, sendCommand } from './obs.js'
@@ -18,8 +19,8 @@
   // (left out, since they're inactive). A source that appears in the meters
   // gets its volume/mute/monitor state fetched once and becomes a channel;
   // one that stops appearing for REMOVE_AFTER_MS is dropped.
-  let channels = []
-  let ready = false // first InputVolumeMeters batch seen (or gave up waiting)
+  let channels = $state([])
+  let ready = $state(false) // first InputVolumeMeters batch seen (or gave up waiting)
 
   // Grace period before dropping a channel whose meter stopped reporting -
   // long enough to ride out a source briefly deactivating and reactivating
@@ -44,7 +45,7 @@
 
   // Global devices get a "Global" badge and are listed first. Only used for
   // presentation - they show up in the meters like any other active input.
-  let specialNames = new Set()
+  let specialNames = $state.raw(new Set())
 
   async function refreshSpecialInputs() {
     const data = await sendCommand('GetSpecialInputs')
@@ -63,29 +64,23 @@
   // OBS's own mixer never lists it. Since there's no protocol-level fix, this
   // is a manual, per-source opt-out - hidden names persist locally, the same
   // way scene icons/isSceneOnTop etc. already do in this app.
-  let hiddenNames = new Set(
+  const hiddenNames = new SvelteSet(
     JSON.parse(window.localStorage.getItem('audioMixerHiddenSources') || '[]')
   )
-  let showHidden = false
+  let showHidden = $state(false)
 
   // Stable sort: global devices first, everything else in the order it
   // first appeared in the meters.
-  $: sortedChannels = channels
-    .slice()
-    .sort((a, b) => Number(specialNames.has(b.inputName)) - Number(specialNames.has(a.inputName)))
-  $: window.localStorage.setItem('audioMixerHiddenSources', JSON.stringify([...hiddenNames]))
-  $: visibleChannels = sortedChannels.filter((c) => !hiddenNames.has(c.inputName))
-  $: hiddenChannels = sortedChannels.filter((c) => hiddenNames.has(c.inputName))
-
-  function hideChannel(inputName) {
-    hiddenNames.add(inputName)
-    hiddenNames = hiddenNames
-  }
-
-  function unhideChannel(inputName) {
-    hiddenNames.delete(inputName)
-    hiddenNames = hiddenNames
-  }
+  const sortedChannels = $derived(
+    channels
+      .slice()
+      .sort((a, b) => Number(specialNames.has(b.inputName)) - Number(specialNames.has(a.inputName)))
+  )
+  $effect(() => {
+    window.localStorage.setItem('audioMixerHiddenSources', JSON.stringify([...hiddenNames]))
+  })
+  const visibleChannels = $derived(sortedChannels.filter((c) => !hiddenNames.has(c.inputName)))
+  const hiddenChannels = $derived(sortedChannels.filter((c) => hiddenNames.has(c.inputName)))
 
   // Panic button: mute (or unmute) every known audio source at once,
   // including ones the user has hidden from the mixer view - hiding a
@@ -93,7 +88,7 @@
   // panic control should reach it regardless. Toggles direction based on
   // current state: if everything's already muted, the button flips to
   // "Unmute All" instead of doing nothing.
-  $: allMuted = channels.length > 0 && channels.every((c) => c.inputMuted)
+  const allMuted = $derived(channels.length > 0 && channels.every((c) => c.inputMuted))
 
   function togglePanic() {
     const targetMuted = !allMuted
@@ -107,7 +102,7 @@
   // object, so Svelte picks up the change) at most once per paint, so the
   // high-volume InputVolumeMeters event never drives DOM writes directly.
   const latestLevels = {}
-  let renderedLevels = {}
+  let renderedLevels = $state.raw({})
   let rafHandle = null
 
   // Should the meters never arrive (e.g. nothing at all is active), stop
@@ -187,9 +182,11 @@
   // Sums every known channel (not just visibleChannels - a hidden channel
   // is still real, live audio), so it recomputes whenever renderedLevels'
   // rAF-throttled flush lands, same cadence as the per-channel meters.
-  $: masterLevels = sumMasterLevels(
-    channels.map((c) => c.inputName),
-    renderedLevels
+  const masterLevels = $derived(
+    sumMasterLevels(
+      channels.map((c) => c.inputName),
+      renderedLevels
+    )
   )
 
   function scheduleLevelsFlush() {
@@ -222,7 +219,6 @@
     const channel = channels.find((c) => c.inputName === data.inputName)
     if (channel) {
       channel.inputMuted = data.inputMuted
-      channels = channels
     }
   }
 
@@ -230,7 +226,6 @@
     const channel = channels.find((c) => c.inputName === data.inputName)
     if (channel) {
       channel.volumeDb = data.inputVolumeDb
-      channels = channels
     }
   }
 
@@ -242,7 +237,6 @@
     const channel = channels.find((c) => c.inputName === data.oldInputName)
     if (channel) {
       channel.inputName = data.inputName
-      channels = channels
     }
     if (data.oldInputName in latestLevels) {
       latestLevels[data.inputName] = latestLevels[data.oldInputName]
@@ -259,7 +253,6 @@
     const channel = channels.find((c) => c.inputName === data.inputName)
     if (channel) {
       channel.monitorType = data.monitorType
-      channels = channels
     }
   }
 
@@ -349,10 +342,8 @@
       <h2 class="title is-5">Audio Mixer</h2>
       <button
         type="button"
-        class="button is-small audio-mixer-panic"
-        class:is-danger={!allMuted}
-        class:is-warning={allMuted}
-        on:click={togglePanic}
+        class={['button is-small audio-mixer-panic', allMuted ? 'is-warning' : 'is-danger']}
+        onclick={togglePanic}
         disabled={channels.length === 0}
         title={allMuted ? 'Unmute all audio sources' : 'Mute all audio sources'}
       >
@@ -386,7 +377,7 @@
             isGlobal={specialNames.has(channel.inputName)}
             monitorType={channel.monitorType}
             levels={renderedLevels[channel.inputName]}
-            on:hide={() => hideChannel(channel.inputName)}
+            onhide={() => hiddenNames.add(channel.inputName)}
           />
         {/each}
       </div>
@@ -407,7 +398,7 @@
       <button
         type="button"
         class="audio-mixer-hidden-toggle"
-        on:click={() => (showHidden = !showHidden)}
+        onclick={() => (showHidden = !showHidden)}
       >
         {showHidden ? 'Hide' : 'Show'} {hiddenChannels.length} hidden source{hiddenChannels.length ===
         1
@@ -422,7 +413,7 @@
               <button
                 type="button"
                 class="button is-small"
-                on:click={() => unhideChannel(channel.inputName)}
+                onclick={() => hiddenNames.delete(channel.inputName)}
               >
                 Show in mixer
               </button>

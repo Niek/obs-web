@@ -115,34 +115,34 @@
   })
 
   // State
-  let connected
-  let heartbeat = {}
+  let connected = $state()
+  let heartbeat = $state.raw({})
   let heartbeatInterval
-  let isFullScreen
-  let isStudioMode
-  let isSceneOnTop = window.localStorage.getItem('isSceneOnTop') || false
-  let isProgramItemsPanelOpen = false
-  let isPreviewItemsPanelOpen = false
-  let isVirtualCamActive
-  let isIconMode = window.localStorage.getItem('isIconMode') || false
-  let isReplaying
-  let editable = false
-  let address
-  let password
-  let scenes = []
-  let replayError = ''
-  let errorMessage = ''
-  let imageFormat = 'jpg'
-  let isSaveReplay = false
-  let isSaveReplayDisabled = false
-  let isQrScannerSupported = false
-  let isQrScannerOpen = false
-  let qrScannerVideo
-  let qrScannerStream
+  let isFullScreen = $state()
+  let isStudioMode = $state()
+  let isSceneOnTop = $state(window.localStorage.getItem('isSceneOnTop') || false)
+  let isProgramItemsPanelOpen = $state(false)
+  let isPreviewItemsPanelOpen = $state(false)
+  let isVirtualCamActive = $state()
+  let isIconMode = $state(window.localStorage.getItem('isIconMode') || false)
+  let isReplaying = $state()
+  let editable = $state(false)
+  let address = $state()
+  let password = $state()
+  let scenes = $state([])
+  let replayError = $state('')
+  let errorMessage = $state('')
+  let imageFormat = $state('jpg')
+  let isSaveReplay = $state(false)
+  let isSaveReplayDisabled = $state(false)
+  let isQrScannerSupported = $state(false)
+  let isQrScannerOpen = $state(false)
+  let qrScannerVideo = $state()
+  let qrScannerStream = $state()
   let qrScannerDetector
   let qrScannerTimeout
-  let qrScannerError = ''
-  let pendingConfirm = null // { title, message, confirmLabel, confirmClass, action }
+  let qrScannerError = $state('')
+  let pendingConfirm = $state.raw(null) // { title, message, confirmLabel, confirmClass, action }
 
   // Stream connection-quality tracking, derived from GetStreamStatus polled
   // every heartbeat tick. outputBytes is cumulative, so bitrate is our own
@@ -153,36 +153,40 @@
   // indicator doesn't flicker between colors every single second.
   let lastStreamBytes = 0
   let lastStreamBytesTime = 0
-  let streamKbps = 0
-  let streamCongestion = 0
+  let streamKbps = $state(0)
+  let streamCongestion = $state(0)
 
-  $: isSceneOnTop
-    ? window.localStorage.setItem('isSceneOnTop', 'true')
-    : window.localStorage.removeItem('isSceneOnTop')
+  $effect(() => {
+    if (isSceneOnTop) window.localStorage.setItem('isSceneOnTop', 'true')
+    else window.localStorage.removeItem('isSceneOnTop')
+  })
 
-  $: isIconMode
-    ? window.localStorage.setItem('isIconMode', 'true')
-    : window.localStorage.removeItem('isIconMode')
+  $effect(() => {
+    if (isIconMode) window.localStorage.setItem('isIconMode', 'true')
+    else window.localStorage.removeItem('isIconMode')
+  })
 
   // Dropped-frame percentage straight from obs-websocket's own counters
   // (GetStreamStatus's outputSkippedFrames/outputTotalFrames) - no need to
   // replicate OBS's own calculation, it's already exposed pre-computed.
-  $: streamDroppedPercent =
+  const streamDroppedPercent = $derived(
     heartbeat && heartbeat.streaming && heartbeat.streaming.outputTotalFrames
       ? (heartbeat.streaming.outputSkippedFrames / heartbeat.streaming.outputTotalFrames) * 100
       : 0
+  )
 
   // Same three-way congestion thresholds OBS Studio's own status bar uses
   // (goodThreshold=0.3333, mediocreThreshold=0.6667 in
   // OBSBasicStatusBar.cpp) collapsed onto this app's existing green/
   // yellow/red convention (already used for the VU meter's zones) instead
   // of OBS's separate 4-icon set.
-  $: streamHealthClass =
+  const streamHealthClass = $derived(
     streamCongestion <= 0.3333
       ? 'is-success'
       : streamCongestion <= 0.6667
         ? 'is-warning'
         : 'is-danger'
+  )
 
   function updateStreamHealth(streaming) {
     const now = performance.now()
@@ -263,12 +267,10 @@
     document.addEventListener('keydown', handleKeydown, true)
     ;(node.querySelector('[data-modal-initial-focus]') || getFocusable()[0] || node).focus()
 
-    return {
-      destroy() {
-        document.removeEventListener('keydown', handleKeydown, true)
-        if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
-          previouslyFocused.focus()
-        }
+    return () => {
+      document.removeEventListener('keydown', handleKeydown, true)
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus()
       }
     }
   }
@@ -570,7 +572,6 @@
       <img src="favicon.png" alt="OBS-web" class="rotate" />
     </a>
 
-    <!-- svelte-ignore a11y-missing-attribute -->
     <button
       class="navbar-burger burger"
       aria-label="menu"
@@ -587,7 +588,6 @@
     <div class="navbar-end">
       <div class="navbar-item">
         <div class="buttons">
-          <!-- svelte-ignore a11y-missing-attribute -->
           {#if connected}
             <button class="button is-info is-light" disabled>
               {#if heartbeat && heartbeat.stats}
@@ -600,7 +600,7 @@
             {#if heartbeat && heartbeat.streaming && heartbeat.streaming.outputActive}
               <button
                 class="button is-danger"
-                on:click={() =>
+                onclick={() =>
                   requestConfirm({
                     title: 'Stop Stream?',
                     message: 'Do you really want to stop the stream?',
@@ -627,7 +627,7 @@
             {:else}
               <button
                 class="button is-danger is-light"
-                on:click={() =>
+                onclick={() =>
                   requestConfirm({
                     title: 'Start Stream?',
                     message: 'Do you really want to start the stream?',
@@ -643,21 +643,17 @@
             {/if}
             {#if heartbeat && heartbeat.recording && heartbeat.recording.outputActive}
               {#if heartbeat.recording.outputPaused}
-                <button
-                  class="button is-danger"
-                  on:click={resumeRecording}
-                  title="Resume Recording"
-                >
+                <button class="button is-danger" onclick={resumeRecording} title="Resume Recording">
                   <span class="icon"><Icon path={mdiPlayPause} /></span>
                 </button>
               {:else}
-                <button class="button is-success" on:click={pauseRecording} title="Pause Recording">
+                <button class="button is-success" onclick={pauseRecording} title="Pause Recording">
                   <span class="icon"><Icon path={mdiPause} /></span>
                 </button>
               {/if}
               <button
                 class="button is-danger"
-                on:click={() =>
+                onclick={() =>
                   requestConfirm({
                     title: 'Stop Recording?',
                     message: 'Do you really want to stop the recording?',
@@ -674,7 +670,7 @@
             {:else}
               <button
                 class="button is-danger is-light"
-                on:click={() =>
+                onclick={() =>
                   requestConfirm({
                     title: 'Start Recording?',
                     message: 'Do you really want to start the recording?',
@@ -689,17 +685,13 @@
               </button>
             {/if}
             {#if isVirtualCamActive}
-              <button
-                class="button is-danger"
-                on:click={stopVirtualCam}
-                title="Stop Virtual Webcam"
-              >
+              <button class="button is-danger" onclick={stopVirtualCam} title="Stop Virtual Webcam">
                 <span class="icon"><Icon path={mdiCameraOff} /></span>
               </button>
             {:else}
               <button
                 class="button is-danger is-light"
-                on:click={startVirtualCam}
+                onclick={startVirtualCam}
                 title="Start Virtual Webcam"
               >
                 <span class="icon"><Icon path={mdiCamera} /></span>
@@ -713,9 +705,8 @@
                    deleted down to 1 while it was on) so it's never
                    impossible to turn back off. -->
               <button
-                class:is-light={!isStudioMode}
-                class="button is-link"
-                on:click={toggleStudioMode}
+                class={['button is-link', { 'is-light': !isStudioMode }]}
+                onclick={toggleStudioMode}
                 title="Toggle Studio Mode"
               >
                 <span class="icon"><Icon path={mdiBorderVertical} /></span>
@@ -729,56 +720,49 @@
                    opposite order from the panels they controlled, which
                    read as "crossed" (left button opening the right panel). -->
               <button
-                class:is-light={!isPreviewItemsPanelOpen}
-                class="button is-success"
-                on:click={() => (isPreviewItemsPanelOpen = !isPreviewItemsPanelOpen)}
+                class={['button is-success', { 'is-light': !isPreviewItemsPanelOpen }]}
+                onclick={() => (isPreviewItemsPanelOpen = !isPreviewItemsPanelOpen)}
                 title="Show/Hide Preview Scene Items"
               >
                 <span class="icon"><Icon path={mdiLayersOutline} /></span>
               </button>
             {/if}
             <button
-              class:is-light={!isProgramItemsPanelOpen}
-              class="button is-danger"
-              on:click={() => (isProgramItemsPanelOpen = !isProgramItemsPanelOpen)}
+              class={['button is-danger', { 'is-light': !isProgramItemsPanelOpen }]}
+              onclick={() => (isProgramItemsPanelOpen = !isProgramItemsPanelOpen)}
               title="Show/Hide Program (Live) Scene Items"
             >
               <span class="icon"><Icon path={mdiLayersOutline} /></span>
             </button>
             <button
-              class:is-light={!isSceneOnTop}
-              class="button is-link"
-              on:click={switchSceneView}
+              class={['button is-link', { 'is-light': !isSceneOnTop }]}
+              onclick={switchSceneView}
               title="Show Scene on Top"
             >
               <span class="icon"><Icon path={mdiArrowSplitHorizontal} /></span>
             </button>
             <button
-              class:is-light={!editable}
-              class="button is-link"
+              class={['button is-link', { 'is-light': !editable }]}
               title="Edit Scenes"
-              on:click={() => (editable = !editable)}
+              onclick={() => (editable = !editable)}
             >
               <span class="icon">
                 <Icon path={editable ? mdiImageEditOutline : mdiImageEdit} />
               </span>
             </button>
             <button
-              class:is-light={!isIconMode}
-              class="button is-link"
+              class={['button is-link', { 'is-light': !isIconMode }]}
               title="Show Scenes as Icons"
-              on:click={() => (isIconMode = !isIconMode)}
+              onclick={() => (isIconMode = !isIconMode)}
             >
               <span class="icon">
                 <Icon path={isIconMode ? mdiSquareRoundedBadgeOutline : mdiSquareRoundedBadge} />
               </span>
             </button>
             <button
-              class:is-light={!isReplaying}
-              class:is-danger={replayError}
-              class="button is-link"
+              class={['button is-link', { 'is-light': !isReplaying, 'is-danger': replayError }]}
               title="Toggle Replay Buffer"
-              on:click={toggleReplay}
+              onclick={toggleReplay}
             >
               <span class="icon">
                 <Icon path={isReplaying ? mdiMotionPlayOutline : mdiMotionPlay} />
@@ -786,10 +770,9 @@
               {#if replayError}<span>{replayError}</span>{/if}
             </button>
             <button
-              class:is-light={!isSaveReplay}
-              class="button is-link"
+              class={['button is-link', { 'is-light': !isSaveReplay }]}
               title="Save Replay Buffer"
-              on:click={() => {
+              onclick={() => {
                 if (!isSaveReplayDisabled) {
                   saveReplay()
                 }
@@ -805,17 +788,15 @@
             </button>
             <ProfileSelect />
             <SceneCollectionSelect />
-            <button class="button is-danger is-light" on:click={disconnect} title="Disconnect">
+            <button class="button is-danger is-light" onclick={disconnect} title="Disconnect">
               <span class="icon"><Icon path={mdiConnection} /></span>
             </button>
           {:else}
             <button class="button is-danger" disabled>{errorMessage || 'Disconnected'}</button>
           {/if}
-          <!-- svelte-ignore a11y-missing-attribute -->
           <button
-            class:is-light={!isFullScreen}
-            class="button is-link"
-            on:click={toggleFullScreen}
+            class={['button is-link', { 'is-light': !isFullScreen }]}
+            onclick={toggleFullScreen}
             title="Toggle Fullscreen"
           >
             <span class="icon">
@@ -848,14 +829,14 @@
         mode="program"
         side="right"
         open={isProgramItemsPanelOpen}
-        on:close={() => (isProgramItemsPanelOpen = false)}
+        onclose={() => (isProgramItemsPanelOpen = false)}
       />
       {#if isStudioMode}
         <SceneItemsPanel
           mode="preview"
           side="left"
           open={isPreviewItemsPanelOpen}
-          on:close={() => (isPreviewItemsPanelOpen = false)}
+          onclose={() => (isPreviewItemsPanelOpen = false)}
         />
       {/if}
     {:else}
@@ -869,15 +850,19 @@
 
       <p>To get started, enter your OBS host:port below and click "connect".</p>
 
-      <form on:submit|preventDefault={connect}>
+      <form
+        onsubmit={(event) => {
+          event.preventDefault()
+          connect()
+        }}
+      >
         <div class="field is-grouped connect-field">
           <p class="control is-expanded">
             <span class="connect-address-control">
               <input
                 id="host"
                 bind:value={address}
-                class="input"
-                class:has-qr-scanner={isQrScannerSupported}
+                class={['input', { 'has-qr-scanner': isQrScannerSupported }]}
                 type="text"
                 autocomplete="off"
                 placeholder={DEFAULT_OBS_ADDRESS}
@@ -888,7 +873,7 @@
                   type="button"
                   title="Scan OBS QR code"
                   aria-label="Scan OBS QR code"
-                  on:click={startQrScanner}
+                  onclick={startQrScanner}
                 >
                   <span class="icon"><Icon path={mdiQrcodeScan} /></span>
                 </button>
@@ -919,7 +904,7 @@
                 class="delete"
                 type="button"
                 aria-label="close"
-                on:click={stopQrScanner}
+                onclick={stopQrScanner}
               ></button>
             </header>
             <section class="modal-card-body">
@@ -942,7 +927,7 @@
               </p>
             </section>
             <footer class="modal-card-foot">
-              <button class="button" type="button" on:click={stopQrScanner}>Cancel</button>
+              <button class="button" type="button" onclick={stopQrScanner}>Cancel</button>
             </footer>
           </div>
         </div>
@@ -974,7 +959,7 @@
       aria-modal="true"
       aria-labelledby="pending-confirm-title"
       tabindex="-1"
-      use:trapFocus
+      {@attach trapFocus}
     >
       <header class="modal-card-head">
         <p class="modal-card-title" id="pending-confirm-title">{pendingConfirm.title}</p>
@@ -982,25 +967,20 @@
           class="delete"
           type="button"
           aria-label="close"
-          on:click={cancelPendingAction}
+          onclick={cancelPendingAction}
         ></button>
       </header>
       <section class="modal-card-body">
         <p>{pendingConfirm.message}</p>
       </section>
       <footer class="modal-card-foot">
-        <button
-          class="button"
-          type="button"
-          on:click={cancelPendingAction}
-          data-modal-initial-focus
-        >
+        <button class="button" type="button" onclick={cancelPendingAction} data-modal-initial-focus>
           Cancel
         </button>
         <button
           class="button {pendingConfirm.confirmClass}"
           type="button"
-          on:click={confirmPendingAction}
+          onclick={confirmPendingAction}
         >
           {pendingConfirm.confirmLabel}
         </button>

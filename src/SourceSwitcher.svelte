@@ -1,8 +1,6 @@
 <script>
-  export let buttonStyle = 'screenshot'
-  export let name = 'Backgrounds (hidden)'
-  export let imageFormat = 'jpg'
-  let items = []
+  let { buttonStyle = 'screenshot', name = 'Backgrounds (hidden)', imageFormat = 'jpg' } = $props()
+  let items = $state([])
   const itemsIndex = {}
   let currentItemId = ''
   const screenshottedIds = new Set()
@@ -123,7 +121,7 @@
     <li>
       <SourceButton
         name={item.sourceName}
-        on:click={backgroundClicker(item.sceneItemId)}
+        onclick={backgroundClicker(item.sceneItemId)}
         isProgram={item.sceneItemEnabled}
         img={item.img}
         {buttonStyle}
@@ -131,7 +129,7 @@
     </li>
   {/each}
 </ol>
-<button class="button" on:click={loadMissingScreenshots}>Load missing thumbnails</button>
+<button class="button" onclick={loadMissingScreenshots}>Load missing thumbnails</button>
 
 <style>
   ol {

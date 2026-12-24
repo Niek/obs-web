@@ -2,8 +2,8 @@
   import { onMount } from 'svelte'
   import { obs, sendCommand } from './obs.js'
 
-  let profiles = []
-  let currentProfile = ''
+  let profiles = $state.raw([])
+  let currentProfile = $state('')
 
   onMount(async function () {
     const data = await sendCommand('GetProfileList')
@@ -26,7 +26,7 @@
 </script>
 
 <div class="select" style="margin: 0 .5rem .5rem 0;">
-  <select bind:value={currentProfile} title="Change Profile" on:change={setCurrentProfile}>
+  <select bind:value={currentProfile} title="Change Profile" onchange={setCurrentProfile}>
     {#each profiles as profile}
       <option value={profile}>{profile}</option>
     {/each}

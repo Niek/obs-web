@@ -1,5 +1,5 @@
 <script>
-  import { onDestroy } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import {
     CLIP_AUTO_RESET_MS,
     METER_CLIP_DB,
@@ -7,15 +7,17 @@
     meterDbToPercent
   } from './obsAudio.js'
 
-  export let levels = null // array of [magnitudeMul, peakMul, inputPeakMul] per audio channel, from InputVolumeMeters
-  export let muted = false
+  let { levels = null, muted = false } = $props()
 
   function mulToMeterDb(mul) {
     if (!mul || mul <= 0) return METER_FLOOR_DB
     return Math.max(METER_FLOOR_DB, 20 * Math.log10(mul))
   }
 
-  $: channels = levels && levels.length ? levels : [[0, 0, 0]]
+  // Each channel reports [magnitudeMul, peakMul, inputPeakMul].
+  const channels = $derived(levels?.length ? levels : [[0, 0, 0]])
+
+  const peaksDb = $derived(channels.map((channel) => mulToMeterDb(channel[1])))
 
   // Side scale, major ticks every 20dB (OBS itself ticks every 6dB, which
   // is too dense for a card this narrow on a touch screen).
@@ -25,8 +27,8 @@
   // Clip indicator: latches on once the raw (fader-independent) input peak
   // reaches 0dB, and stays lit - unlike OBS's own 1s flash - until the user
   // taps it or CLIP_AUTO_RESET_MS passes, whichever happens first.
-  let clipped = []
-  let clipTimers = []
+  let clipped = $state([])
+  const clipTimers = []
 
   function updateClipDetection(chans) {
     for (let i = 0; i < chans.length; i++) {
@@ -36,22 +38,20 @@
         clearTimeout(clipTimers[i])
         clipTimers[i] = setTimeout(() => {
           clipped[i] = false
-          clipped = clipped
         }, CLIP_AUTO_RESET_MS)
-        clipped = clipped
       }
     }
   }
 
-  // `channels` is the only tracked dependency here - state mutated inside
-  // updateClipDetection() isn't referenced in this statement's own text, so
-  // it can't retrigger itself.
-  $: updateClipDetection(channels)
+  // Resetting the indicator must not re-latch it until the next meter sample.
+  $effect(() => {
+    const sample = channels
+    untrack(() => updateClipDetection(sample))
+  })
 
   function resetClip(i) {
     clearTimeout(clipTimers[i])
     clipped[i] = false
-    clipped = clipped
   }
 
   onDestroy(() => {
@@ -59,7 +59,7 @@
   })
 </script>
 
-<div class="vu-meter-wrap" class:is-muted={muted}>
+<div class={['vu-meter-wrap', { 'is-muted': muted }]}>
   <div class="vu-meter-scale" aria-hidden="true">
     {#each scaleTicks as db}
       <span class="vu-meter-tick" style="bottom: {meterDbToPercent(db)}%">{db}</span>
@@ -67,17 +67,16 @@
   </div>
 
   <div class="vu-meter">
-    {#each channels as channel, i}
-      {@const peakDb = mulToMeterDb(channel[1])}
+    {#each peaksDb as peakDb, i}
       <div class="vu-meter-column">
         <button
           type="button"
           class="vu-meter-clip"
-          on:click={() => resetClip(i)}
+          onclick={() => resetClip(i)}
           title={clipped[i] ? 'Clipped - tap to reset' : 'No clipping detected'}
           aria-label="Clip indicator{clipped[i] ? ', clipped, tap to reset' : ', no clipping'}"
         >
-          <span class="vu-meter-clip-dot" class:is-clipped={clipped[i]}></span>
+          <span class={['vu-meter-clip-dot', { 'is-clipped': clipped[i] }]}></span>
         </button>
         <div class="vu-meter-bar">
           <div
