@@ -1,26 +1,23 @@
 <script>
-  import { createEventDispatcher, onDestroy, onMount } from 'svelte'
+  import { onDestroy, onMount, untrack } from 'svelte'
   import { mdiClose, mdiEye, mdiEyeOff } from '@mdi/js'
   import Icon from 'mdi-svelte'
   import { obs, sendCommand } from './obs.js'
 
-  export let open = false
-  export let mode = 'program' // 'program' (live/Program scene) or 'preview' (Studio Mode's Preview scene)
-  export let side = 'right' // which screen edge the drawer slides in from: 'left' or 'right'
-
-  const dispatch = createEventDispatcher()
+  let { open = false, mode = 'program', side = 'right', onclose } = $props()
 
   // Which "get current scene" call and "scene changed" event this instance
   // tracks - fixed for the component's lifetime, since a single instance is
   // always dedicated to one mode (see +page.svelte, which mounts one
   // instance per mode rather than switching an existing instance's mode).
-  const sceneChangedEvent =
+  const sceneChangedEvent = untrack(() =>
     mode === 'preview' ? 'CurrentPreviewSceneChanged' : 'CurrentProgramSceneChanged'
+  )
 
-  let sceneName = ''
-  let items = []
-  let loading = false
-  let loadError = ''
+  let sceneName = $state('')
+  let items = $state([])
+  let loading = $state(false)
+  let loadError = $state('')
 
   // Only top-level scene items - items nested inside groups aren't
   // recursively enumerated. GetSceneItemList already returns items in their actual
@@ -57,10 +54,10 @@
   // scene's rows rendered and interactive - since sceneItemId is only
   // unique within its own scene, a tap landing in that window could toggle
   // an unrelated item in the new scene that happens to reuse the same id.
-  $: {
+  $effect.pre(() => {
     items = []
     if (sceneName) refreshItems(sceneName)
-  }
+  })
 
   onMount(async () => {
     // GetCurrentPreviewScene only makes sense while Studio Mode is on; the
@@ -83,10 +80,6 @@
       sceneItemId: item.sceneItemId,
       sceneItemEnabled: !item.sceneItemEnabled
     })
-  }
-
-  function close() {
-    dispatch('close')
   }
 
   // Named handlers (not inline arrow functions) so onDestroy can remove the
@@ -116,7 +109,6 @@
     const item = items.find((i) => i.sceneItemId === data.sceneItemId)
     if (item) {
       item.sceneItemEnabled = data.sceneItemEnabled
-      items = items
     }
   }
 
@@ -135,27 +127,20 @@
   })
 </script>
 
-<div class="scene-items-scrim" class:is-open={open} on:click={close} aria-hidden="true"></div>
+<div class={['scene-items-scrim', { 'is-open': open }]} onclick={onclose} aria-hidden="true"></div>
 
 <aside
-  class="scene-items-panel"
-  class:is-open={open}
-  class:from-left={side === 'left'}
-  class:from-right={side !== 'left'}
+  class={['scene-items-panel', { 'is-open': open }, side === 'left' ? 'from-left' : 'from-right']}
   aria-label="Scene items"
   {...open ? {} : { inert: true }}
 >
   <div class="scene-items-header">
-    <div
-      class="scene-items-banner"
-      class:is-live={mode !== 'preview'}
-      class:is-preview={mode === 'preview'}
-    >
+    <div class={['scene-items-banner', mode === 'preview' ? 'is-preview' : 'is-live']}>
       <span class="scene-items-banner-label">{mode === 'preview' ? 'Preview' : 'Live'}</span>
       <button
         type="button"
         class="scene-items-close"
-        on:click={close}
+        onclick={onclose}
         title="Close"
         aria-label="Close scene items panel"
       >
@@ -181,13 +166,12 @@
     {:else}
       <ul class="scene-items-list">
         {#each items as item (item.sceneItemId)}
-          <li class="scene-items-item" class:is-inactive={!item.sceneItemEnabled}>
+          <li class={['scene-items-item', { 'is-inactive': !item.sceneItemEnabled }]}>
             <span class="scene-items-name" title={item.sourceName}>{item.sourceName}</span>
             <button
               type="button"
-              class="scene-items-eye"
-              class:is-active={item.sceneItemEnabled}
-              on:click={() => toggleItem(item)}
+              class={['scene-items-eye', { 'is-active': item.sceneItemEnabled }]}
+              onclick={() => toggleItem(item)}
               aria-pressed={item.sceneItemEnabled}
               title={item.sceneItemEnabled ? 'Hide' : 'Show'}
               aria-label="{item.sceneItemEnabled ? 'Hide' : 'Show'} {item.sourceName}"

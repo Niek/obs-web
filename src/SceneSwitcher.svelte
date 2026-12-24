@@ -3,19 +3,19 @@
   import { obs, sendCommand } from './obs.js'
   import SourceButton from './SourceButton.svelte'
 
-  export let programScene = {}
-  export let previewScene = {}
-  export let scenes = []
-  export let buttonStyle = 'text' // text, screenshot, icon
-  export let editable = false
+  let { scenes = $bindable([]), buttonStyle = 'text', editable = false } = $props()
 
-  let scenesFiltered = []
-  let isStudioMode = false
-  const sceneIcons = JSON.parse(window.localStorage.getItem('sceneIcons') || '{}')
+  let programScene = $state('')
+  let previewScene = $state('')
+  let isStudioMode = $state(false)
+  const sceneIcons = $state(JSON.parse(window.localStorage.getItem('sceneIcons') || '{}'))
 
-  $: scenesFiltered = scenes.filter((scene) => scene.sceneName.indexOf('(hidden)') === -1).reverse()
-  // store sceneIcons on change
-  $: window.localStorage.setItem('sceneIcons', JSON.stringify(sceneIcons))
+  const scenesFiltered = $derived(
+    scenes.filter((scene) => scene.sceneName.indexOf('(hidden)') === -1).reverse()
+  )
+  $effect(() => {
+    window.localStorage.setItem('sceneIcons', JSON.stringify(sceneIcons))
+  })
 
   onMount(async function () {
     let data = await sendCommand('GetSceneList')
@@ -122,27 +122,27 @@
   }
 </script>
 
-<ol class:column={editable} class:with-icon={buttonStyle === 'icon'}>
+<ol class={{ column: editable, 'with-icon': buttonStyle === 'icon' }}>
   {#if editable}
-    {#each [...scenes].reverse() as scene}
+    {#each [...scenes].reverse() as scene, i}
       <li>
-        <!-- svelte-ignore a11y-label-has-associated-control -->
-        <label class="label">Name</label>
+        <label class="label" for="scene-name-{i}">Name</label>
         <input
+          id="scene-name-{i}"
           type="text"
           class="input"
           title={scene.sceneName}
           value={scene.sceneName}
-          on:change={onNameChange}
+          onchange={onNameChange}
         />
-        <!-- svelte-ignore a11y-label-has-associated-control -->
-        <label class="label">Icon</label>
+        <label class="label" for="scene-icon-{i}">Icon</label>
         <input
+          id="scene-icon-{i}"
           type="text"
           class="input"
           title={scene.sceneName}
           value={sceneIcons[scene.sceneName] || ''}
-          on:change={onIconChange}
+          onchange={onIconChange}
         />
       </li>
     {/each}
@@ -151,7 +151,7 @@
       <li>
         <SourceButton
           name={scene.sceneName}
-          on:click={sceneClicker(scene)}
+          onclick={sceneClicker(scene)}
           isProgram={programScene === scene.sceneName}
           isPreview={previewScene === scene.sceneName}
           {buttonStyle}

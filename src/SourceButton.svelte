@@ -1,23 +1,27 @@
 <script>
-  export let name
-  export let buttonStyle = 'text'
-  export let icon = '#ffffff'
-  export let isProgram = false
-  export let isPreview = false
-  export let img = ''
+  let {
+    name,
+    buttonStyle = 'text',
+    icon = '#ffffff',
+    isProgram = false,
+    isPreview = false,
+    img = '',
+    onclick
+  } = $props()
 
-  import { createEventDispatcher } from 'svelte'
-  const dispatch = createEventDispatcher()
-
-  $: style = icon.startsWith('#') ? `background-color: ${icon};` : `background-image: url(${icon});`
+  const style = $derived(
+    icon.startsWith('#') ? `background-color: ${icon};` : `background-image: url(${icon});`
+  )
 </script>
 
 <button
-  class:title={buttonStyle === 'text'}
-  class:program={isProgram}
-  class:preview={isPreview}
-  class:with-icon={buttonStyle === 'icon'}
-  on:click={() => dispatch('click')}
+  class={{
+    title: buttonStyle === 'text',
+    program: isProgram,
+    preview: isPreview,
+    'with-icon': buttonStyle === 'icon'
+  }}
+  {onclick}
   style={buttonStyle === 'icon' ? style : ''}
   title={name}
 >

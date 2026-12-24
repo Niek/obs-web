@@ -1,5 +1,4 @@
 <script>
-  import { createEventDispatcher } from 'svelte'
   import { mdiEyeOff, mdiHeadphones, mdiHeadphonesOff, mdiVolumeHigh, mdiVolumeOff } from '@mdi/js'
   import Icon from 'mdi-svelte'
   import { sendCommand } from './obs.js'
@@ -11,21 +10,22 @@
   } from './obsAudio.js'
   import VuMeter from './VuMeter.svelte'
 
-  const dispatch = createEventDispatcher()
-
-  export let inputName
-  export let volumeDb = 0 // authoritative value from OBS (initial GetInputVolume, or a later change event)
-  export let inputMuted = false
-  export let isGlobal = false // true for a global device (Desktop Audio, Mic/Aux, ...), not a scene item
-  export let monitorType = MONITOR_TYPE_NONE
-  export let levels = null
+  let {
+    inputName,
+    volumeDb = 0, // authoritative value from OBS
+    inputMuted = false,
+    isGlobal = false, // global device (Desktop Audio, Mic/Aux, ...)
+    monitorType = MONITOR_TYPE_NONE,
+    levels = null,
+    onhide
+  } = $props()
 
   // Local, user-editable copy of the fader position. Only ever written to
   // OBS from onFaderInput/onFaderCommit, i.e. only in response to a real
   // user gesture on the slider - never from the initial load or from a
   // remote InputVolumeChanged event.
-  let sliderValue = volumeDb
-  let isEditing = false
+  let sliderValue = $state(0)
+  let isEditing = $state(false)
   let lastSentAt = 0
   const SEND_INTERVAL_MS = 66 // ~15 updates/sec while dragging, to avoid flooding the websocket
 
@@ -33,19 +33,19 @@
   // remote updates fight the user's input" guard as the fader's isEditing,
   // but tracked separately since typing and dragging are independent
   // gestures that can't both own sliderValue's authoritative source at once.
-  let dbInputValue = volumeDb.toFixed(1)
-  let isEditingDb = false
+  let dbInputValue = $state('')
+  let isEditingDb = $state(false)
 
   // Follow OBS's real state while the user isn't actively dragging the
   // fader or editing the exact-dB field. Once they touch either, remote/
   // echoed updates stop overwriting it until they finish, so neither
   // gesture fights incoming state.
-  $: if (!isEditing && !isEditingDb) {
-    sliderValue = volumeDb
-  }
-  $: if (!isEditingDb) {
-    dbInputValue = sliderValue.toFixed(1)
-  }
+  $effect.pre(() => {
+    if (!isEditing && !isEditingDb) sliderValue = volumeDb
+  })
+  $effect.pre(() => {
+    if (!isEditingDb) dbInputValue = sliderValue.toFixed(1)
+  })
 
   function beginEdit() {
     isEditing = true
@@ -98,10 +98,10 @@
   // in-progress touch to hand it to a system gesture) the input never
   // fires `change`, so onFaderCommit never runs. Without this, isEditing
   // would stay stuck true forever, permanently blocking the reactive
-  // sync back to the authoritative `volumeDb` prop (line 38) - the fader
+  // sync back to the authoritative `volumeDb` prop - the fader
   // would freeze at whatever it last showed even as real
   // InputVolumeChanged events keep arriving. Just release the lock and
-  // don't send anything; the reactive statement re-syncs sliderValue
+  // don't send anything; the effect re-syncs sliderValue
   // from volumeDb on its own once isEditing is false.
   function onFaderPointerCancel() {
     isEditing = false
@@ -155,8 +155,8 @@
   }
 
   function cancelDbInput() {
-    // Just release the edit lock - the reactive statements above (lines
-    // 38/41) re-sync sliderValue/dbInputValue from the current
+    // Just release the edit lock - the effects above
+    // re-sync sliderValue/dbInputValue from the current
     // authoritative volumeDb prop on their own, so this never sends
     // anything to OBS.
     isEditingDb = false
@@ -164,7 +164,7 @@
 
   function onDbKeydown(event) {
     if (event.key === 'Enter') {
-      event.target.blur() // triggers commitDbInput via on:blur
+      event.target.blur() // triggers commitDbInput via onblur
     } else if (event.key === 'Escape') {
       cancelDbInput()
       event.target.blur() // isEditingDb is already false, so commitDbInput's guard above turns this into a no-op
@@ -172,7 +172,7 @@
   }
 </script>
 
-<div class="mixer-channel" class:is-muted={inputMuted}>
+<div class={['mixer-channel', { 'is-muted': inputMuted }]}>
   <div class="mixer-channel-header">
     <div class="mixer-channel-header-top">
       {#if isGlobal}
@@ -181,9 +181,11 @@
       <div class="mixer-channel-header-actions">
         <button
           type="button"
-          class="mixer-header-button"
-          class:is-active={monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT}
-          on:click={toggleMonitor}
+          class={[
+            'mixer-header-button',
+            { 'is-active': monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT }
+          ]}
+          onclick={toggleMonitor}
           title={
             monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT
               ? 'Monitoring on (audible locally) - tap to turn off'
@@ -202,7 +204,7 @@
         <button
           type="button"
           class="mixer-header-button"
-          on:click={() => dispatch('hide')}
+          onclick={onhide}
           title="Hide this channel from the mixer"
           aria-label="Hide {inputName} from the mixer"
         >
@@ -217,9 +219,9 @@
         type="text"
         inputmode="decimal"
         bind:value={dbInputValue}
-        on:focus={beginEditDb}
-        on:blur={commitDbInput}
-        on:keydown={onDbKeydown}
+        onfocus={beginEditDb}
+        onblur={commitDbInput}
+        onkeydown={onDbKeydown}
         aria-label="Exact volume in dB for {inputName}"
       />
       <span class="mixer-channel-db-unit">dB</span>
@@ -237,10 +239,10 @@
         max={MAX_VOLUME_DB}
         step="0.5"
         value={sliderValue}
-        on:pointerdown={onFaderPointerDown}
-        on:input={onFaderInput}
-        on:change={onFaderCommit}
-        on:pointercancel={onFaderPointerCancel}
+        onpointerdown={onFaderPointerDown}
+        oninput={onFaderInput}
+        onchange={onFaderCommit}
+        onpointercancel={onFaderPointerCancel}
         aria-label="Volume for {inputName}"
         aria-valuetext="{sliderValue.toFixed(1)} dB"
         title="Double-tap or double-click to reset to 0 dB"
@@ -249,10 +251,8 @@
   </div>
 
   <button
-    class="button mixer-mute-button"
-    class:is-danger={inputMuted}
-    class:is-success={!inputMuted}
-    on:click={toggleMute}
+    class={['button mixer-mute-button', inputMuted ? 'is-danger' : 'is-success']}
+    onclick={toggleMute}
     aria-pressed={inputMuted}
     title={inputMuted ? 'Unmute' : 'Mute'}
   >

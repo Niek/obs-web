@@ -2,8 +2,8 @@
   import { onMount } from 'svelte'
   import { obs, sendCommand } from './obs.js'
 
-  let collections = []
-  let currentCollection = ''
+  let collections = $state.raw([])
+  let currentCollection = $state('')
 
   onMount(async function () {
     const data = await sendCommand('GetSceneCollectionList')
@@ -28,7 +28,7 @@
 </script>
 
 <div class="select" style="margin: 0 .5rem .5rem 0;">
-  <select bind:value={currentCollection} title="Change Collection" on:change={setCurrentCollection}>
+  <select bind:value={currentCollection} title="Change Collection" onchange={setCurrentCollection}>
     {#each collections as collection}
       <option value={collection}>{collection}</option>
     {/each}

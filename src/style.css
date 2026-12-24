@@ -1,8 +1,8 @@
-@charset "utf-8";
+@import 'bulma/css/bulma.css';
 
-@use 'bulma/sass' as * with (
-  $footer-padding: 3rem 1.5rem
-);
+.footer {
+  --bulma-footer-padding: 3rem 1.5rem;
+}
 
 @keyframes rotating {
   from {

@@ -22,15 +22,9 @@
     "obs-websocket-js": "^5.0.8",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
-    "sass": "^2.2.0",
     "svelte": "^5.63.0",
     "terser": "^5.51.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
-  },
-  "overrides": {
-    "vite": {
-      "sass": "$sass"
-    }
   }
 }

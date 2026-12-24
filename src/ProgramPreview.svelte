@@ -2,16 +2,16 @@
   import { onMount, onDestroy } from 'svelte'
   import { obs, sendCommand } from './obs.js'
 
-  export let imageFormat = 'jpg'
+  let { imageFormat = 'jpg' } = $props()
 
-  let isStudioMode = false
-  let programScene = ''
-  let previewScene = ''
+  let isStudioMode = $state(false)
+  let programScene = $state('')
+  let previewScene = $state('')
 
-  let program = {}
-  let preview = {}
+  let program = $state()
+  let preview = $state()
   let screenshotInterval
-  let transitions = []
+  let transitions = $state.raw([])
   // let currentTransition = ''
 
   onMount(async () => {
@@ -43,9 +43,10 @@
     obs.off('TransitionListChanged', handleTransitionListChanged)
   })
 
-  $: if (programScene || previewScene) {
-    getScreenshot()
-  }
+  $effect(() => {
+    const previewName = isStudioMode && previewScene
+    if (programScene || previewName) getScreenshot()
+  })
 
   // Named handlers (not inline arrow functions passed straight to obs.on)
   // so onDestroy can remove the exact same references via obs.off() - same
@@ -91,7 +92,7 @@
   obs.on('TransitionListChanged', handleTransitionListChanged)
 
   // Guards against unbounded overlapping calls: getScreenshot() is driven
-  // by both a 1s setInterval AND the reactive statement below (which
+  // by both a 1s setInterval AND the effect above (which
   // re-fires on every programScene/previewScene change, e.g. every time a
   // preview scene gets picked). Each call awaits up to two sequential
   // GetSourceScreenshot round-trips - once Studio Mode is on and a
@@ -181,7 +182,7 @@
         <button
           class="button is-fullwidth is-info"
           style="margin-bottom: .5rem;"
-          on:click={async () => {
+          onclick={async () => {
             await sendCommand('SetCurrentSceneTransition', {
               transitionName: transition.transitionName
             })
