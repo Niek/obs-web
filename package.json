@@ -28,5 +28,13 @@
     "terser": "^5.51.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
+  },
+  "overrides": {
+    "ts-api-utils@2": {
+      "typescript": "~6.0.3"
+    },
+    "vite": {
+      "sass": "$sass"
+    }
   }
 }
