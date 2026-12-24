@@ -3,7 +3,12 @@
   import { mdiEyeOff, mdiHeadphones, mdiHeadphonesOff, mdiVolumeHigh, mdiVolumeOff } from '@mdi/js'
   import Icon from 'mdi-svelte'
   import { sendCommand } from './obs.js'
-  import { MAX_VOLUME_DB, MIN_VOLUME_DB, MONITOR_TYPE_MONITOR_AND_OUTPUT, MONITOR_TYPE_NONE } from './obsAudio.js'
+  import {
+    MAX_VOLUME_DB,
+    MIN_VOLUME_DB,
+    MONITOR_TYPE_MONITOR_AND_OUTPUT,
+    MONITOR_TYPE_NONE
+  } from './obsAudio.js'
   import VuMeter from './VuMeter.svelte'
 
   const dispatch = createEventDispatcher()
@@ -42,11 +47,11 @@
     dbInputValue = sliderValue.toFixed(1)
   }
 
-  function beginEdit () {
+  function beginEdit() {
     isEditing = true
   }
 
-  function resetVolume () {
+  function resetVolume() {
     sliderValue = 0
     sendCommand('SetInputVolume', { inputName, inputVolumeDb: 0 })
   }
@@ -62,7 +67,7 @@
   let lastFaderPointerDownAt = 0
   const DOUBLE_TAP_RESET_MS = 350
 
-  function onFaderPointerDown (event) {
+  function onFaderPointerDown(event) {
     const now = performance.now()
     if (now - lastFaderPointerDownAt < DOUBLE_TAP_RESET_MS) {
       lastFaderPointerDownAt = 0
@@ -74,7 +79,7 @@
     beginEdit()
   }
 
-  function onFaderInput (event) {
+  function onFaderInput(event) {
     sliderValue = Number(event.target.value)
     const now = performance.now()
     if (now - lastSentAt >= SEND_INTERVAL_MS) {
@@ -83,7 +88,7 @@
     }
   }
 
-  function onFaderCommit (event) {
+  function onFaderCommit(event) {
     sliderValue = Number(event.target.value)
     sendCommand('SetInputVolume', { inputName, inputVolumeDb: sliderValue })
     isEditing = false
@@ -98,7 +103,7 @@
   // InputVolumeChanged events keep arriving. Just release the lock and
   // don't send anything; the reactive statement re-syncs sliderValue
   // from volumeDb on its own once isEditing is false.
-  function onFaderPointerCancel () {
+  function onFaderPointerCancel() {
     isEditing = false
     // Also clear the double-tap-reset timer: without this, a cancelled
     // gesture followed by a normal re-tap within DOUBLE_TAP_RESET_MS would
@@ -108,7 +113,7 @@
     lastFaderPointerDownAt = 0
   }
 
-  function toggleMute () {
+  function toggleMute() {
     sendCommand('SetInputMute', { inputName, inputMuted: !inputMuted })
   }
 
@@ -116,14 +121,15 @@
   // MONITOR_ONLY, which mutes the source out of the stream/recording while
   // it keeps playing locally, with nothing else in the UI (the mute button
   // stays showing "not muted") to reveal that it happened. See obsAudio.js.
-  function toggleMonitor () {
-    const next = monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT
-      ? MONITOR_TYPE_NONE
-      : MONITOR_TYPE_MONITOR_AND_OUTPUT
+  function toggleMonitor() {
+    const next =
+      monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT
+        ? MONITOR_TYPE_NONE
+        : MONITOR_TYPE_MONITOR_AND_OUTPUT
     sendCommand('SetInputAudioMonitorType', { inputName, monitorType: next })
   }
 
-  function beginEditDb () {
+  function beginEditDb() {
     isEditingDb = true
   }
 
@@ -131,7 +137,7 @@
   // keypad for type="number" doesn't reliably offer a minus-sign key, and
   // almost every value here is negative dB - manual parsing below stands in
   // for the browser-native number validation we'd otherwise get for free.
-  function commitDbInput () {
+  function commitDbInput() {
     // Escape already ended the edit via cancelDbInput() below, which set
     // isEditingDb false before this blur handler runs - without this
     // guard we'd re-send whatever stale local value was sitting in
@@ -148,7 +154,7 @@
     isEditingDb = false
   }
 
-  function cancelDbInput () {
+  function cancelDbInput() {
     // Just release the edit lock - the reactive statements above (lines
     // 38/41) re-sync sliderValue/dbInputValue from the current
     // authoritative volumeDb prop on their own, so this never sends
@@ -156,7 +162,7 @@
     isEditingDb = false
   }
 
-  function onDbKeydown (event) {
+  function onDbKeydown(event) {
     if (event.key === 'Enter') {
       event.target.blur() // triggers commitDbInput via on:blur
     } else if (event.key === 'Escape') {
@@ -178,11 +184,20 @@
           class="mixer-header-button"
           class:is-active={monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT}
           on:click={toggleMonitor}
-          title={monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT ? 'Monitoring on (audible locally) - tap to turn off' : 'Monitoring off - tap to also hear this locally'}
+          title={
+            monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT
+              ? 'Monitoring on (audible locally) - tap to turn off'
+              : 'Monitoring off - tap to also hear this locally'
+          }
           aria-pressed={monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT}
           aria-label="Toggle local monitoring for {inputName}"
         >
-          <Icon path={monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT ? mdiHeadphones : mdiHeadphonesOff} size={0.75} />
+          <Icon
+            path={
+              monitorType === MONITOR_TYPE_MONITOR_AND_OUTPUT ? mdiHeadphones : mdiHeadphonesOff
+            }
+            size={0.75}
+          />
         </button>
         <button
           type="button"

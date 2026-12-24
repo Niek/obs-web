@@ -37,18 +37,18 @@
   // destroyed and recreated on every disconnect/reconnect - without this
   // cleanup, every reconnect stacks another full set of listeners onto the
   // long-lived `obs` singleton.
-  function handleStudioModeStateChanged (data) {
+  function handleStudioModeStateChanged(data) {
     console.log('StudioModeStateChanged', data.studioModeEnabled)
     isStudioMode = data.studioModeEnabled
     previewScene = programScene
   }
 
-  function handleSceneListChanged (data) {
+  function handleSceneListChanged(data) {
     console.log('SceneListChanged', data.scenes.length)
     scenes = data.scenes
   }
 
-  function handleSceneCreated (data) {
+  function handleSceneCreated(data) {
     console.log('SceneCreated', data)
   }
 
@@ -61,11 +61,11 @@
   // instead of shrinking the array - dead/buggy code that happened not to
   // matter in practice because SceneListChanged's own reassignment
   // superseded it anyway.
-  function handleSceneRemoved (data) {
+  function handleSceneRemoved(data) {
     console.log('SceneRemoved', data)
   }
 
-  function handleSceneNameChanged (data) {
+  function handleSceneNameChanged(data) {
     console.log('SceneNameChanged', data)
     for (let i = 0; i < scenes.length; i++) {
       if (scenes[i].sceneName === data.oldSceneName) {
@@ -76,12 +76,12 @@
     sceneIcons[data.sceneName] = sceneIcons[data.oldSceneName]
   }
 
-  function handleCurrentProgramSceneChanged (data) {
+  function handleCurrentProgramSceneChanged(data) {
     console.log('CurrentProgramSceneChanged', data)
     programScene = data.sceneName || ''
   }
 
-  function handleCurrentPreviewSceneChanged (data) {
+  function handleCurrentPreviewSceneChanged(data) {
     console.log('CurrentPreviewSceneChanged', data)
     previewScene = data.sceneName
   }
@@ -104,7 +104,7 @@
     obs.off('CurrentPreviewSceneChanged', handleCurrentPreviewSceneChanged)
   })
 
-  function sceneClicker (scene) {
+  function sceneClicker(scene) {
     return async function () {
       if (isStudioMode) {
         await sendCommand('SetCurrentPreviewScene', { sceneName: scene.sceneName })
@@ -114,40 +114,52 @@
     }
   }
 
-  function onNameChange (event) {
+  function onNameChange(event) {
     sendCommand('SetSceneName', { sceneName: event.target.title, newSceneName: event.target.value })
   }
-  function onIconChange (event) {
+  function onIconChange(event) {
     sceneIcons[event.target.title] = event.target.value
   }
 </script>
 
-<ol
-  class:column={editable}
-  class:with-icon={buttonStyle === 'icon'}
-  >
+<ol class:column={editable} class:with-icon={buttonStyle === 'icon'}>
   {#if editable}
     {#each [...scenes].reverse() as scene}
-    <li>
-      <!-- svelte-ignore a11y-label-has-associated-control -->
-      <label class="label">Name</label>
-      <input type="text" class="input" title={scene.sceneName} value={scene.sceneName} on:change={onNameChange} />
-      <!-- svelte-ignore a11y-label-has-associated-control -->
-      <label class="label">Icon</label>
-      <input type="text" class="input" title={scene.sceneName} value={sceneIcons[scene.sceneName] || ''} on:change={onIconChange} />
-    </li>
+      <li>
+        <!-- svelte-ignore a11y-label-has-associated-control -->
+        <label class="label">Name</label>
+        <input
+          type="text"
+          class="input"
+          title={scene.sceneName}
+          value={scene.sceneName}
+          on:change={onNameChange}
+        />
+        <!-- svelte-ignore a11y-label-has-associated-control -->
+        <label class="label">Icon</label>
+        <input
+          type="text"
+          class="input"
+          title={scene.sceneName}
+          value={sceneIcons[scene.sceneName] || ''}
+          on:change={onIconChange}
+        />
+      </li>
     {/each}
   {:else}
     {#each scenesFiltered as scene}
-    <li>
-      <SourceButton name={scene.sceneName}
-        on:click={sceneClicker(scene)}
-        isProgram={programScene === scene.sceneName}
-        isPreview={previewScene === scene.sceneName}
-        buttonStyle={buttonStyle}
-        icon={sceneIcons[scene.sceneName] || `#${Math.floor(Math.random() * 16777215).toString(16)}`}
-      />
-    </li>
+      <li>
+        <SourceButton
+          name={scene.sceneName}
+          on:click={sceneClicker(scene)}
+          isProgram={programScene === scene.sceneName}
+          isPreview={previewScene === scene.sceneName}
+          {buttonStyle}
+          icon={
+            sceneIcons[scene.sceneName] || `#${Math.floor(Math.random() * 16777215).toString(16)}`
+          }
+        />
+      </li>
     {/each}
   {/if}
 </ol>
@@ -158,7 +170,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: .5rem;
+    gap: 0.5rem;
     margin-bottom: 2rem;
   }
   ol.column {

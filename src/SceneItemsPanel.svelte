@@ -14,7 +14,8 @@
   // tracks - fixed for the component's lifetime, since a single instance is
   // always dedicated to one mode (see +page.svelte, which mounts one
   // instance per mode rather than switching an existing instance's mode).
-  const sceneChangedEvent = mode === 'preview' ? 'CurrentPreviewSceneChanged' : 'CurrentProgramSceneChanged'
+  const sceneChangedEvent =
+    mode === 'preview' ? 'CurrentPreviewSceneChanged' : 'CurrentProgramSceneChanged'
 
   let sceneName = ''
   let items = []
@@ -27,7 +28,7 @@
   // rather than relying on response order being guaranteed.
   let refreshToken = 0
 
-  async function refreshItems (name) {
+  async function refreshItems(name) {
     const token = ++refreshToken
     loading = true
     loadError = ''
@@ -68,13 +69,15 @@
     // sendCommand() already swallows/logs a failure and returns {}, which
     // just leaves sceneName empty in the (currently unreachable) case where
     // it's called outside Studio Mode.
-    const data = mode === 'preview'
-      ? await sendCommand('GetCurrentPreviewScene')
-      : await sendCommand('GetCurrentProgramScene')
-    sceneName = (mode === 'preview' ? data.currentPreviewSceneName : data.currentProgramSceneName) || ''
+    const data =
+      mode === 'preview'
+        ? await sendCommand('GetCurrentPreviewScene')
+        : await sendCommand('GetCurrentProgramScene')
+    sceneName =
+      (mode === 'preview' ? data.currentPreviewSceneName : data.currentProgramSceneName) || ''
   })
 
-  function toggleItem (item) {
+  function toggleItem(item) {
     sendCommand('SetSceneItemEnabled', {
       sceneName,
       sceneItemId: item.sceneItemId,
@@ -82,7 +85,7 @@
     })
   }
 
-  function close () {
+  function close() {
     dispatch('close')
   }
 
@@ -92,23 +95,23 @@
   // it's destroyed and recreated on every disconnect/reconnect, and without
   // cleanup every reconnect would stack another set of listeners onto the
   // long-lived `obs` singleton.
-  function handleSceneChanged (data) {
+  function handleSceneChanged(data) {
     sceneName = data.sceneName || ''
   }
 
-  function handleSceneItemCreated (data) {
+  function handleSceneItemCreated(data) {
     if (data.sceneName === sceneName) refreshItems(sceneName)
   }
 
-  function handleSceneItemRemoved (data) {
+  function handleSceneItemRemoved(data) {
     if (data.sceneName === sceneName) refreshItems(sceneName)
   }
 
-  function handleSceneItemListReindexed (data) {
+  function handleSceneItemListReindexed(data) {
     if (data.sceneName === sceneName) refreshItems(sceneName)
   }
 
-  function handleSceneItemEnableStateChanged (data) {
+  function handleSceneItemEnableStateChanged(data) {
     if (data.sceneName !== sceneName) return
     const item = items.find((i) => i.sceneItemId === data.sceneItemId)
     if (item) {
@@ -132,12 +135,7 @@
   })
 </script>
 
-<div
-  class="scene-items-scrim"
-  class:is-open={open}
-  on:click={close}
-  aria-hidden="true"
-></div>
+<div class="scene-items-scrim" class:is-open={open} on:click={close} aria-hidden="true"></div>
 
 <aside
   class="scene-items-panel"
@@ -148,7 +146,11 @@
   {...open ? {} : { inert: true }}
 >
   <div class="scene-items-header">
-    <div class="scene-items-banner" class:is-live={mode !== 'preview'} class:is-preview={mode === 'preview'}>
+    <div
+      class="scene-items-banner"
+      class:is-live={mode !== 'preview'}
+      class:is-preview={mode === 'preview'}
+    >
       <span class="scene-items-banner-label">{mode === 'preview' ? 'Preview' : 'Live'}</span>
       <button
         type="button"

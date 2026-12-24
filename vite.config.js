@@ -10,17 +10,19 @@ export default defineConfig(({ mode }) => {
 
   return {
     appType: 'custom',
-    plugins: [sveltekit({
-      preprocess: vitePreprocess(),
-      adapter: adapter({
-        pages: 'public',
-        assets: 'public',
-        fallback: 'index.html'
-      }),
-      output: {
-        bundleStrategy: 'single'
-      }
-    })],
+    plugins: [
+      sveltekit({
+        preprocess: vitePreprocess(),
+        adapter: adapter({
+          pages: 'public',
+          assets: 'public',
+          fallback: 'index.html'
+        }),
+        output: {
+          bundleStrategy: 'single'
+        }
+      })
+    ],
     css: {
       postcss: {
         plugins: [

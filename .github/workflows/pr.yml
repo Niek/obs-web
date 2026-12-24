@@ -23,5 +23,6 @@ jobs:
           node-version: 'lts/*'
 
       - run: npm ci
+      - run: npm run format:check
       - run: npm run lint --if-present
       - run: npm run build

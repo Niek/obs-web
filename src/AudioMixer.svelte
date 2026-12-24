@@ -46,7 +46,7 @@
   // presentation - they show up in the meters like any other active input.
   let specialNames = new Set()
 
-  async function refreshSpecialInputs () {
+  async function refreshSpecialInputs() {
     const data = await sendCommand('GetSpecialInputs')
     specialNames = new Set(
       Object.values(data || {}).filter((n) => typeof n === 'string' && n.length > 0)
@@ -77,12 +77,12 @@
   $: visibleChannels = sortedChannels.filter((c) => !hiddenNames.has(c.inputName))
   $: hiddenChannels = sortedChannels.filter((c) => hiddenNames.has(c.inputName))
 
-  function hideChannel (inputName) {
+  function hideChannel(inputName) {
     hiddenNames.add(inputName)
     hiddenNames = hiddenNames
   }
 
-  function unhideChannel (inputName) {
+  function unhideChannel(inputName) {
     hiddenNames.delete(inputName)
     hiddenNames = hiddenNames
   }
@@ -95,7 +95,7 @@
   // "Unmute All" instead of doing nothing.
   $: allMuted = channels.length > 0 && channels.every((c) => c.inputMuted)
 
-  function togglePanic () {
+  function togglePanic() {
     const targetMuted = !allMuted
     for (const channel of channels) {
       sendCommand('SetInputMute', { inputName: channel.inputName, inputMuted: targetMuted })
@@ -112,7 +112,9 @@
 
   // Should the meters never arrive (e.g. nothing at all is active), stop
   // showing "waiting" and fall through to the empty state.
-  const readyTimeout = setTimeout(() => { ready = true }, 1500)
+  const readyTimeout = setTimeout(() => {
+    ready = true
+  }, 1500)
 
   // Fetch OBS's actual current volume/mute/monitor state for a newly seen
   // audio source - this becomes the fader's starting position. Nothing here
@@ -122,7 +124,7 @@
   // Addressed by UUID when the meters provide one, so the state fetched is
   // guaranteed to belong to the input that was metered - not to some other
   // input that happens to share its name.
-  async function addChannel (inputName, inputUuid) {
+  async function addChannel(inputName, inputUuid) {
     const epoch = stateEpoch
     const target = inputUuid ? { inputUuid } : { inputName }
     pendingNames.add(inputName)
@@ -139,14 +141,17 @@
       if (seen === undefined || performance.now() - seen > REMOVE_AFTER_MS) return
       if (channels.some((c) => c.inputName === inputName)) return
       failedAt.delete(inputName)
-      channels = [...channels, {
-        inputName,
-        inputUuid: inputUuid || inputName, // {#each} key
-        meterUuid: inputUuid || null, // as reported by the meters, if at all
-        volumeDb: typeof volume.inputVolumeDb === 'number' ? volume.inputVolumeDb : 0,
-        inputMuted: !!mute.inputMuted,
-        monitorType: monitor.monitorType || MONITOR_TYPE_NONE
-      }]
+      channels = [
+        ...channels,
+        {
+          inputName,
+          inputUuid: inputUuid || inputName, // {#each} key
+          meterUuid: inputUuid || null, // as reported by the meters, if at all
+          volumeDb: typeof volume.inputVolumeDb === 'number' ? volume.inputVolumeDb : 0,
+          inputMuted: !!mute.inputMuted,
+          monitorType: monitor.monitorType || MONITOR_TYPE_NONE
+        }
+      ]
     } catch (e) {
       if (epoch !== stateEpoch) return
       console.log('Could not load audio state for', inputName, '- error is:', e.message)
@@ -160,7 +165,7 @@
   // per-input events key on), and a different scene collection can reuse
   // the same names for unrelated inputs with their own volume/mute state -
   // so a collection switch starts over from scratch.
-  function resetChannels () {
+  function resetChannels() {
     stateEpoch++
     channels = []
     lastSeen.clear()
@@ -170,7 +175,7 @@
     renderedLevels = {}
   }
 
-  function removeChannel (inputName) {
+  function removeChannel(inputName) {
     channels = channels.filter((c) => c.inputName !== inputName)
     delete latestLevels[inputName]
     lastSeen.delete(inputName)
@@ -182,9 +187,12 @@
   // Sums every known channel (not just visibleChannels - a hidden channel
   // is still real, live audio), so it recomputes whenever renderedLevels'
   // rAF-throttled flush lands, same cadence as the per-channel meters.
-  $: masterLevels = sumMasterLevels(channels.map((c) => c.inputName), renderedLevels)
+  $: masterLevels = sumMasterLevels(
+    channels.map((c) => c.inputName),
+    renderedLevels
+  )
 
-  function scheduleLevelsFlush () {
+  function scheduleLevelsFlush() {
     if (rafHandle !== null) return
     rafHandle = requestAnimationFrame(() => {
       rafHandle = null
@@ -199,18 +207,18 @@
   // cleanup, every reconnect would stack another full set of listeners on
   // the long-lived `obs` singleton, including one more InputVolumeMeters
   // handler (a ~20/sec event) each time.
-  function handleCurrentSceneCollectionChanging () {
+  function handleCurrentSceneCollectionChanging() {
     switchingCollection = true
     resetChannels()
   }
 
-  function handleCurrentSceneCollectionChanged () {
+  function handleCurrentSceneCollectionChanged() {
     switchingCollection = false
     resetChannels()
     refreshSpecialInputs() // global devices are per collection too
   }
 
-  function handleInputMuteStateChanged (data) {
+  function handleInputMuteStateChanged(data) {
     const channel = channels.find((c) => c.inputName === data.inputName)
     if (channel) {
       channel.inputMuted = data.inputMuted
@@ -218,7 +226,7 @@
     }
   }
 
-  function handleInputVolumeChanged (data) {
+  function handleInputVolumeChanged(data) {
     const channel = channels.find((c) => c.inputName === data.inputName)
     if (channel) {
       channel.volumeDb = data.inputVolumeDb
@@ -230,7 +238,7 @@
   // so a rename has to carry the channel's bookkeeping over to the new name
   // - otherwise the old-named channel would look inactive and get dropped
   // while a duplicate is fetched for the new name.
-  function handleInputNameChanged (data) {
+  function handleInputNameChanged(data) {
     const channel = channels.find((c) => c.inputName === data.oldInputName)
     if (channel) {
       channel.inputName = data.inputName
@@ -247,7 +255,7 @@
     if (specialNames.has(data.oldInputName)) refreshSpecialInputs()
   }
 
-  function handleInputAudioMonitorTypeChanged (data) {
+  function handleInputAudioMonitorTypeChanged(data) {
     const channel = channels.find((c) => c.inputName === data.inputName)
     if (channel) {
       channel.monitorType = data.monitorType
@@ -258,7 +266,7 @@
   // High-volume event (~50ms interval) - must be requested explicitly via
   // eventSubscriptions on connect (see obs.js/OBS_EVENT_SUBSCRIPTIONS).
   // Drives both the levels and which channels exist (see top of file).
-  function handleInputVolumeMeters (data) {
+  function handleInputVolumeMeters(data) {
     if (!data || !data.inputs || switchingCollection) return
     ready = true
     const now = performance.now()
@@ -271,7 +279,12 @@
       presentNames.add(name)
       lastSeen.set(name, now)
       const channel = displayed.get(name)
-      if (channel && input.inputUuid && channel.meterUuid && channel.meterUuid !== input.inputUuid) {
+      if (
+        channel &&
+        input.inputUuid &&
+        channel.meterUuid &&
+        channel.meterUuid !== input.inputUuid
+      ) {
         // Same name, different input (e.g. removed and re-created, or a
         // collection switch we didn't get events for) - its state is
         // someone else's, so drop it and fetch the real one.
@@ -282,7 +295,10 @@
       } else if (channel) {
         latestLevels[name] = input.inputLevelsMul
         changed = true
-      } else if (!pendingNames.has(name) && !(now - (failedAt.get(name) ?? -Infinity) < RETRY_AFTER_MS)) {
+      } else if (
+        !pendingNames.has(name) &&
+        !(now - (failedAt.get(name) ?? -Infinity) < RETRY_AFTER_MS)
+      ) {
         addChannel(name, input.inputUuid)
       }
     }
@@ -327,7 +343,6 @@
   })
 </script>
 
-
 <section class="audio-mixer">
   <div class="audio-mixer-heading">
     <div class="audio-mixer-heading-top">
@@ -348,8 +363,9 @@
       </button>
     </div>
     <p class="subtitle is-6">
-      Volume and mute for every audio source that's currently live on the program output
-      (including sources inside groups and nested scenes), plus your global audio devices (Desktop Audio, Mic/Aux).
+      Volume and mute for every audio source that's currently live on the program output (including
+      sources inside groups and nested scenes), plus your global audio devices (Desktop Audio,
+      Mic/Aux).
     </p>
   </div>
 
@@ -374,7 +390,10 @@
           />
         {/each}
       </div>
-      <div class="audio-mixer-master" title="Approximate combined mix level - not exact, and not adjustable here.">
+      <div
+        class="audio-mixer-master"
+        title="Approximate combined mix level - not exact, and not adjustable here."
+      >
         <span class="audio-mixer-master-label">Mix</span>
         <div class="audio-mixer-master-meter">
           <VuMeter levels={masterLevels} />
@@ -385,15 +404,26 @@
 
   {#if hiddenChannels.length > 0}
     <div class="audio-mixer-hidden">
-      <button type="button" class="audio-mixer-hidden-toggle" on:click={() => (showHidden = !showHidden)}>
-        {showHidden ? 'Hide' : 'Show'} {hiddenChannels.length} hidden source{hiddenChannels.length === 1 ? '' : 's'}
+      <button
+        type="button"
+        class="audio-mixer-hidden-toggle"
+        on:click={() => (showHidden = !showHidden)}
+      >
+        {showHidden ? 'Hide' : 'Show'} {hiddenChannels.length} hidden source{hiddenChannels.length ===
+        1
+          ? ''
+          : 's'}
       </button>
       {#if showHidden}
         <ul class="audio-mixer-hidden-list">
           {#each hiddenChannels as channel (channel.inputUuid)}
             <li>
               <span>{channel.inputName}</span>
-              <button type="button" class="button is-small" on:click={() => unhideChannel(channel.inputName)}>
+              <button
+                type="button"
+                class="button is-small"
+                on:click={() => unhideChannel(channel.inputName)}
+              >
                 Show in mixer
               </button>
             </li>

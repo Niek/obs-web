@@ -8,10 +8,7 @@ export const DEFAULT_OBS_ADDRESS = 'ws://localhost:4455'
 // never sends it.
 export const OBS_EVENT_SUBSCRIPTIONS = EventSubscription.All | EventSubscription.InputVolumeMeters
 
-export function parseObsConnectionDetails (
-  inputAddress,
-  inputPassword
-) {
+export function parseObsConnectionDetails(inputAddress, inputPassword) {
   let address = (inputAddress || DEFAULT_OBS_ADDRESS).trim()
   let password = inputPassword
 
@@ -30,7 +27,7 @@ export function parseObsConnectionDetails (
   return { address, password }
 }
 
-export async function sendCommand (command, params) {
+export async function sendCommand(command, params) {
   try {
     // if (command.indexOf('Set') === 0)
     //  console.log('Sending command:', command, 'with params:', params)
@@ -41,6 +38,6 @@ export async function sendCommand (command, params) {
   }
 }
 
-obs.on('error', err => {
+obs.on('error', (err) => {
   console.error('Socket error:', err)
 })

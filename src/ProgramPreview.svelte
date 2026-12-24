@@ -55,7 +55,7 @@
   // cleanup, every reconnect stacks another full set of listeners onto the
   // long-lived `obs` singleton, each one firing (redundantly, but not
   // harmlessly - see getScreenshot() above) on every subsequent event.
-  function handleStudioModeStateChanged (data) {
+  function handleStudioModeStateChanged(data) {
     console.log('StudioModeStateChanged', data.studioModeEnabled)
     isStudioMode = data.studioModeEnabled
     if (isStudioMode) {
@@ -63,23 +63,23 @@
     }
   }
 
-  function handleCurrentPreviewSceneChanged (data) {
+  function handleCurrentPreviewSceneChanged(data) {
     console.log('CurrentPreviewSceneChanged', data.sceneName)
     previewScene = data.sceneName
   }
 
-  function handleCurrentProgramSceneChanged (data) {
+  function handleCurrentProgramSceneChanged(data) {
     console.log('CurrentProgramSceneChanged', data.sceneName)
     programScene = data.sceneName
   }
 
-  function handleSceneNameChanged (data) {
+  function handleSceneNameChanged(data) {
     if (data.oldSceneName === programScene) programScene = data.sceneName
     if (data.oldSceneName === previewScene) previewScene = data.sceneName
   }
 
   // TODO: does not exist???
-  function handleTransitionListChanged (data) {
+  function handleTransitionListChanged(data) {
     console.log('TransitionListChanged', data)
     transitions = data.transitions || []
   }
@@ -111,7 +111,7 @@
   let screenshotInFlight = false
   let screenshotPending = false
 
-  async function getScreenshot () {
+  async function getScreenshot() {
     if (!programScene) return
     if (screenshotInFlight) {
       screenshotPending = true
@@ -139,11 +139,11 @@
           }),
           wantsPreview
             ? sendCommand('GetSourceScreenshot', {
-              sourceName: previewScene,
-              imageFormat,
-              imageWidth: 960,
-              imageHeight: 540
-            })
+                sourceName: previewScene,
+                imageFormat,
+                imageWidth: 960,
+                imageHeight: 540
+              })
             : Promise.resolve(null)
         ])
 
@@ -169,23 +169,37 @@
     <div class="column">
       <div class="preview-pane">
         <div class="pane-label pane-label-preview">Preview</div>
-        <img bind:this={preview} class="has-background-dark pane-image pane-image-preview" alt="Preview" />
+        <img
+          bind:this={preview}
+          class="has-background-dark pane-image pane-image-preview"
+          alt="Preview"
+        />
       </div>
     </div>
     <div class="column is-narrow">
       {#each transitions as transition}
-      <button class="button is-fullwidth is-info" style="margin-bottom: .5rem;"
-        on:click={async () => {
-          await sendCommand('SetCurrentSceneTransition', { transitionName: transition.transitionName })
-          await sendCommand('TriggerStudioModeTransition')
-        }}
-        >{transition.transitionName}</button>
+        <button
+          class="button is-fullwidth is-info"
+          style="margin-bottom: .5rem;"
+          on:click={async () => {
+            await sendCommand('SetCurrentSceneTransition', {
+              transitionName: transition.transitionName
+            })
+            await sendCommand('TriggerStudioModeTransition')
+          }}
+        >
+          {transition.transitionName}
+        </button>
       {/each}
     </div>
     <div class="column">
       <div class="program-pane">
         <div class="pane-label pane-label-program">Program (Live)</div>
-        <img bind:this={program} class="has-background-dark pane-image pane-image-program" alt="Program" />
+        <img
+          bind:this={program}
+          class="has-background-dark pane-image pane-image-program"
+          alt="Program"
+        />
       </div>
     </div>
   {:else}
