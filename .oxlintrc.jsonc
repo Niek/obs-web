@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "env": {
+    "browser": true,
+    "serviceworker": true
+  },
+  "rules": {
+    "eqeqeq": "error",
+    "no-var": "error",
+    "prefer-const": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.js"],
+      "rules": {
+        "no-undef": "error"
+      }
+    },
+    {
+      "files": ["**/*.svelte"],
+      "rules": {
+        // Legacy Svelte uses self-assignment to trigger updates after in-place mutations.
+        "no-self-assign": "off",
+        "no-unused-expressions": ["error", { "allowTernary": true }]
+      }
+    }
+  ]
+}
