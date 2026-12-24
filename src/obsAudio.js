@@ -6,12 +6,12 @@
 export const MIN_VOLUME_DB = -100
 export const MAX_VOLUME_DB = 26
 
-export function mulToDb (mul) {
+export function mulToDb(mul) {
   if (!mul || mul <= 0) return MIN_VOLUME_DB
   return Math.max(MIN_VOLUME_DB, 20 * Math.log10(mul))
 }
 
-export function dbToMul (db) {
+export function dbToMul(db) {
   return Math.pow(10, db / 20)
 }
 
@@ -29,7 +29,7 @@ export const METER_CLIP_DB = 0 // red -> clip
 // clears itself after a while so it can't get stuck on forever unnoticed.
 export const CLIP_AUTO_RESET_MS = 60000
 
-export function meterDbToPercent (db) {
+export function meterDbToPercent(db) {
   const clamped = Math.min(METER_CLIP_DB, Math.max(METER_FLOOR_DB, db))
   return ((clamped - METER_FLOOR_DB) / (METER_CLIP_DB - METER_FLOOR_DB)) * 100
 }
@@ -76,7 +76,7 @@ export const MONITOR_TYPE_MONITOR_AND_OUTPUT = 'OBS_MONITORING_TYPE_MONITOR_AND_
 // routing in Advanced Audio Properties - not accounted for, since
 // obs-websocket's GetInputAudioTracks/track-routing isn't wired into this
 // app.
-export function sumMasterLevels (channelNames, levelsByName) {
+export function sumMasterLevels(channelNames, levelsByName) {
   let maxChannels = 1
   for (const name of channelNames) {
     const lv = levelsByName[name]

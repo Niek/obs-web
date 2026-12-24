@@ -7,7 +7,8 @@
     "dev": "vite dev --host --port 8080",
     "start": "vite preview --host --port 8080",
     "lint": "oxlint --deny-warnings",
-    "format": "oxfmt --write src static/service-worker.js vite.config.js"
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check ."
   },
   "devDependencies": {
     "@fullhuman/postcss-purgecss": "^9.1.0",

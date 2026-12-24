@@ -10,7 +10,7 @@
   export let levels = null // array of [magnitudeMul, peakMul, inputPeakMul] per audio channel, from InputVolumeMeters
   export let muted = false
 
-  function mulToMeterDb (mul) {
+  function mulToMeterDb(mul) {
     if (!mul || mul <= 0) return METER_FLOOR_DB
     return Math.max(METER_FLOOR_DB, 20 * Math.log10(mul))
   }
@@ -28,7 +28,7 @@
   let clipped = []
   let clipTimers = []
 
-  function updateClipDetection (chans) {
+  function updateClipDetection(chans) {
     for (let i = 0; i < chans.length; i++) {
       const inputPeakDb = mulToMeterDb(chans[i][2])
       if (inputPeakDb >= METER_CLIP_DB && !clipped[i]) {
@@ -48,7 +48,7 @@
   // it can't retrigger itself.
   $: updateClipDetection(channels)
 
-  function resetClip (i) {
+  function resetClip(i) {
     clearTimeout(clipTimers[i])
     clipped[i] = false
     clipped = clipped
@@ -80,7 +80,10 @@
           <span class="vu-meter-clip-dot" class:is-clipped={clipped[i]}></span>
         </button>
         <div class="vu-meter-bar">
-          <div class="vu-meter-fill" style="clip-path: inset({100 - meterDbToPercent(peakDb)}% 0 0 0)"></div>
+          <div
+            class="vu-meter-fill"
+            style="clip-path: inset({100 - meterDbToPercent(peakDb)}% 0 0 0)"
+          ></div>
         </div>
         <span class="vu-meter-value">{peakDb <= METER_FLOOR_DB ? '-∞' : peakDb.toFixed(0)}</span>
       </div>

@@ -73,9 +73,7 @@
     const navbar = document.querySelector('.navbar-burger')
     navbar.addEventListener('click', () => {
       navbar.classList.toggle('is-active')
-      document
-        .getElementById(navbar.dataset.target)
-        .classList.toggle('is-active')
+      document.getElementById(navbar.dataset.target).classList.toggle('is-active')
     })
 
     // Listen for fullscreen changes
@@ -98,7 +96,7 @@
       // This allows you to add a password in the URL like this:
       // https://obs-web.niek.tv/#ws://localhost:4455#password
       if (address.includes('#')) {
-        [address, password] = address.split('#')
+        ;[address, password] = address.split('#')
       }
       await connect()
     }
@@ -169,22 +167,24 @@
   // Dropped-frame percentage straight from obs-websocket's own counters
   // (GetStreamStatus's outputSkippedFrames/outputTotalFrames) - no need to
   // replicate OBS's own calculation, it's already exposed pre-computed.
-  $: streamDroppedPercent = heartbeat && heartbeat.streaming && heartbeat.streaming.outputTotalFrames
-    ? (heartbeat.streaming.outputSkippedFrames / heartbeat.streaming.outputTotalFrames) * 100
-    : 0
+  $: streamDroppedPercent =
+    heartbeat && heartbeat.streaming && heartbeat.streaming.outputTotalFrames
+      ? (heartbeat.streaming.outputSkippedFrames / heartbeat.streaming.outputTotalFrames) * 100
+      : 0
 
   // Same three-way congestion thresholds OBS Studio's own status bar uses
   // (goodThreshold=0.3333, mediocreThreshold=0.6667 in
   // OBSBasicStatusBar.cpp) collapsed onto this app's existing green/
   // yellow/red convention (already used for the VU meter's zones) instead
   // of OBS's separate 4-icon set.
-  $: streamHealthClass = streamCongestion <= 0.3333
-    ? 'is-success'
-    : streamCongestion <= 0.6667
-      ? 'is-warning'
-      : 'is-danger'
+  $: streamHealthClass =
+    streamCongestion <= 0.3333
+      ? 'is-success'
+      : streamCongestion <= 0.6667
+        ? 'is-warning'
+        : 'is-danger'
 
-  function updateStreamHealth (streaming) {
+  function updateStreamHealth(streaming) {
     const now = performance.now()
     if (!streaming || !streaming.outputActive) {
       lastStreamBytes = 0
@@ -202,21 +202,22 @@
     lastStreamBytes = streaming.outputBytes
     lastStreamBytesTime = now
 
-    const congestion = typeof streaming.outputCongestion === 'number' ? streaming.outputCongestion : 0
+    const congestion =
+      typeof streaming.outputCongestion === 'number' ? streaming.outputCongestion : 0
     streamCongestion = Math.min(1, Math.max(congestion, (congestion + streamCongestion) * 0.5))
   }
 
-  function requestConfirm (config) {
+  function requestConfirm(config) {
     pendingConfirm = config
   }
 
-  async function confirmPendingAction () {
+  async function confirmPendingAction() {
     const config = pendingConfirm
     pendingConfirm = null
     if (config) await config.action()
   }
 
-  function cancelPendingAction () {
+  function cancelPendingAction() {
     pendingConfirm = null
   }
 
@@ -225,16 +226,18 @@
   // within the dialog instead of reaching the (visually hidden-behind-
   // overlay but still-in-DOM-order) page controls, restores focus to
   // whatever triggered the dialog on close, and treats Escape as Cancel.
-  function trapFocus (node) {
+  function trapFocus(node) {
     const previouslyFocused = document.activeElement
 
-    function getFocusable () {
+    function getFocusable() {
       return Array.from(
-        node.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+        node.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )
       ).filter((el) => !el.disabled)
     }
 
-    function handleKeydown (event) {
+    function handleKeydown(event) {
       if (event.key === 'Escape') {
         event.preventDefault()
         cancelPendingAction()
@@ -261,7 +264,7 @@
     ;(node.querySelector('[data-modal-initial-focus]') || getFocusable()[0] || node).focus()
 
     return {
-      destroy () {
+      destroy() {
         document.removeEventListener('keydown', handleKeydown, true)
         if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
           previouslyFocused.focus()
@@ -270,7 +273,7 @@
     }
   }
 
-  function formatTime (secs) {
+  function formatTime(secs) {
     secs = Math.round(secs / 1000)
     const hours = Math.floor(secs / 3600)
     secs -= hours * 3600
@@ -281,7 +284,7 @@
       : `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`
   }
 
-  function toggleFullScreen () {
+  function toggleFullScreen() {
     if (isFullScreen) {
       if (document.exitFullscreen) {
         document.exitFullscreen()
@@ -301,20 +304,20 @@
     }
   }
 
-  async function toggleStudioMode () {
+  async function toggleStudioMode() {
     await sendCommand('SetStudioModeEnabled', {
       studioModeEnabled: !isStudioMode
     })
   }
 
-  function setReplayError (message) {
+  function setReplayError(message) {
     replayError = message
     setTimeout(() => {
       replayError = ''
     }, 5000)
   }
 
-  async function toggleReplay () {
+  async function toggleReplay() {
     const data = await sendCommand('ToggleReplayBuffer')
     console.debug('ToggleReplayBuffer', data.outputActive)
     if (data.outputActive === undefined) {
@@ -322,7 +325,7 @@
     } else isReplaying = data.outputActive
   }
 
-  async function saveReplay () {
+  async function saveReplay() {
     const data = await sendCommand('GetReplayBufferStatus')
     console.debug('GetReplayBufferStatus', data.outputActive)
     if (!data.outputActive) {
@@ -338,43 +341,43 @@
     }, 2500)
   }
 
-  async function switchSceneView () {
+  async function switchSceneView() {
     isSceneOnTop = !isSceneOnTop
   }
 
-  async function startStream () {
+  async function startStream() {
     await sendCommand('StartStream')
   }
 
-  async function stopStream () {
+  async function stopStream() {
     await sendCommand('StopStream')
   }
 
-  async function startRecording () {
+  async function startRecording() {
     await sendCommand('StartRecord')
   }
 
-  async function stopRecording () {
+  async function stopRecording() {
     await sendCommand('StopRecord')
   }
 
-  async function startVirtualCam () {
+  async function startVirtualCam() {
     await sendCommand('StartVirtualCam')
   }
 
-  async function stopVirtualCam () {
+  async function stopVirtualCam() {
     await sendCommand('StopVirtualCam')
   }
 
-  async function pauseRecording () {
+  async function pauseRecording() {
     await sendCommand('PauseRecord')
   }
 
-  async function resumeRecording () {
+  async function resumeRecording() {
     await sendCommand('ResumeRecord')
   }
 
-  async function checkQrScannerSupport () {
+  async function checkQrScannerSupport() {
     if (!globalThis.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
       return
     }
@@ -388,7 +391,7 @@
     }
   }
 
-  async function startQrScanner () {
+  async function startQrScanner() {
     if (!isQrScannerSupported || isQrScannerOpen) {
       return
     }
@@ -399,8 +402,7 @@
 
     try {
       qrScannerDetector =
-        qrScannerDetector ||
-        new globalThis.BarcodeDetector({ formats: ['qr_code'] })
+        qrScannerDetector || new globalThis.BarcodeDetector({ formats: ['qr_code'] })
       qrScannerStream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' }
@@ -415,10 +417,10 @@
     }
   }
 
-  function stopQrScanner (close = true) {
+  function stopQrScanner(close = true) {
     clearTimeout(qrScannerTimeout)
     qrScannerTimeout = undefined
-    qrScannerStream?.getTracks().forEach(track => track.stop())
+    qrScannerStream?.getTracks().forEach((track) => track.stop())
     qrScannerStream = undefined
 
     if (qrScannerVideo) qrScannerVideo.srcObject = null
@@ -426,18 +428,15 @@
     if (close) qrScannerError = ''
   }
 
-  async function scanQrCode () {
+  async function scanQrCode() {
     if (!isQrScannerOpen || !qrScannerVideo || !qrScannerDetector) {
       return
     }
 
     try {
-      const barcodes = qrScannerVideo.readyState < 2
-        ? []
-        : await qrScannerDetector.detect(qrScannerVideo)
-      const obsQrCode = barcodes.find(barcode =>
-        /^obswss?:\/\//i.test(barcode.rawValue)
-      )
+      const barcodes =
+        qrScannerVideo.readyState < 2 ? [] : await qrScannerDetector.detect(qrScannerVideo)
+      const obsQrCode = barcodes.find((barcode) => /^obswss?:\/\//i.test(barcode.rawValue))
 
       if (obsQrCode) {
         await connectToScannedQrCode(obsQrCode.rawValue)
@@ -454,12 +453,9 @@
     qrScannerTimeout = setTimeout(scanQrCode, 250)
   }
 
-  async function connectToScannedQrCode (value) {
+  async function connectToScannedQrCode(value) {
     try {
-      const details = parseObsConnectionDetails(
-        value,
-        password
-      )
+      const details = parseObsConnectionDetails(value, password)
       address = details.address
       password = details.password
     } catch (error) {
@@ -472,21 +468,16 @@
     await connect()
   }
 
-  async function connect () {
+  async function connect() {
     try {
-      const details = parseObsConnectionDetails(
-        address,
-        password
-      )
+      const details = parseObsConnectionDetails(address, password)
       address = details.address
       password = details.password
       console.log('Connecting to:', address, '- using password:', password)
       await disconnect()
-      const { obsWebSocketVersion, negotiatedRpcVersion } = await obs.connect(
-        address,
-        password,
-        { eventSubscriptions: OBS_EVENT_SUBSCRIPTIONS }
-      )
+      const { obsWebSocketVersion, negotiatedRpcVersion } = await obs.connect(address, password, {
+        eventSubscriptions: OBS_EVENT_SUBSCRIPTIONS
+      })
       console.log(
         `Connected to obs-websocket version ${obsWebSocketVersion} (using RPC ${negotiatedRpcVersion})`
       )
@@ -497,7 +488,7 @@
     }
   }
 
-  async function disconnect () {
+  async function disconnect() {
     await obs.disconnect()
     clearInterval(heartbeatInterval)
     connected = false
@@ -507,11 +498,7 @@
   // OBS events
   obs.on('ConnectionClosed', () => {
     connected = false
-    window.history.pushState(
-      '',
-      document.title,
-      window.location.pathname + window.location.search
-    ) // Remove the hash
+    window.history.pushState('', document.title, window.location.pathname + window.location.search) // Remove the hash
     console.log('Connection closed')
   })
 
@@ -531,10 +518,7 @@
     }
     if (
       data.supportedImageFormats.includes('webp') &&
-      document
-        .createElement('canvas')
-        .toDataURL('image/webp')
-        .indexOf('data:image/webp') === 0
+      document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0
     ) {
       imageFormat = 'webp'
     }
@@ -546,10 +530,8 @@
       updateStreamHealth(streaming)
       // console.log(heartbeat);
     }, 1000) // Heartbeat
-    isStudioMode =
-      (await sendCommand('GetStudioModeEnabled')).studioModeEnabled || false
-    isVirtualCamActive =
-      (await sendCommand('GetVirtualCamStatus')).outputActive || false
+    isStudioMode = (await sendCommand('GetStudioModeEnabled')).studioModeEnabled || false
+    isVirtualCamActive = (await sendCommand('GetVirtualCamStatus')).outputActive || false
   })
 
   obs.on('ConnectionError', async () => {
@@ -585,8 +567,8 @@
 <nav class="navbar is-primary is-fixed-top" aria-label="main navigation">
   <div class="navbar-brand">
     <a class="navbar-item is-size-4 has-text-weight-bold" href="/">
-      <img src="favicon.png" alt="OBS-web" class="rotate" /></a
-    >
+      <img src="favicon.png" alt="OBS-web" class="rotate" />
+    </a>
 
     <!-- svelte-ignore a11y-missing-attribute -->
     <button
@@ -609,21 +591,24 @@
           {#if connected}
             <button class="button is-info is-light" disabled>
               {#if heartbeat && heartbeat.stats}
-                {Math.round(heartbeat.stats.activeFps)} fps, {Math.round(
-                  heartbeat.stats.cpuUsage
-                )}% CPU, {heartbeat.stats.renderSkippedFrames} skipped frames
-              {:else}Connected{/if}
+                {Math.round(heartbeat.stats.activeFps)} fps, {Math.round(heartbeat.stats.cpuUsage)}%
+                CPU, {heartbeat.stats.renderSkippedFrames} skipped frames
+              {:else}
+                Connected
+              {/if}
             </button>
             {#if heartbeat && heartbeat.streaming && heartbeat.streaming.outputActive}
               <button
                 class="button is-danger"
-                on:click={() => requestConfirm({
-                  title: 'Stop Stream?',
-                  message: 'Do you really want to stop the stream?',
-                  confirmLabel: 'Stop Stream',
-                  confirmClass: 'is-danger',
-                  action: stopStream
-                })}
+                on:click={() =>
+                  requestConfirm({
+                    title: 'Stop Stream?',
+                    message: 'Do you really want to stop the stream?',
+                    confirmLabel: 'Stop Stream',
+                    confirmClass: 'is-danger',
+                    action: stopStream
+                  })
+                }
                 title="Stop Stream"
               >
                 <span class="icon"><Icon path={mdiAccessPointOff} /></span>
@@ -635,18 +620,22 @@
                 title="Stream connection quality"
               >
                 <span class="icon"><Icon path={mdiWifi} /></span>
-                <span>{Math.round(streamKbps)} kbps · {streamDroppedPercent.toFixed(1)}% dropped</span>
+                <span>
+                  {Math.round(streamKbps)} kbps · {streamDroppedPercent.toFixed(1)}% dropped
+                </span>
               </button>
             {:else}
               <button
                 class="button is-danger is-light"
-                on:click={() => requestConfirm({
-                  title: 'Start Stream?',
-                  message: 'Do you really want to start the stream?',
-                  confirmLabel: 'Start Stream',
-                  confirmClass: 'is-danger',
-                  action: startStream
-                })}
+                on:click={() =>
+                  requestConfirm({
+                    title: 'Start Stream?',
+                    message: 'Do you really want to start the stream?',
+                    confirmLabel: 'Start Stream',
+                    confirmClass: 'is-danger',
+                    action: startStream
+                  })
+                }
                 title="Start Stream"
               >
                 <span class="icon"><Icon path={mdiAccessPoint} /></span>
@@ -662,23 +651,21 @@
                   <span class="icon"><Icon path={mdiPlayPause} /></span>
                 </button>
               {:else}
-                <button
-                  class="button is-success"
-                  on:click={pauseRecording}
-                  title="Pause Recording"
-                >
+                <button class="button is-success" on:click={pauseRecording} title="Pause Recording">
                   <span class="icon"><Icon path={mdiPause} /></span>
                 </button>
               {/if}
               <button
                 class="button is-danger"
-                on:click={() => requestConfirm({
-                  title: 'Stop Recording?',
-                  message: 'Do you really want to stop the recording?',
-                  confirmLabel: 'Stop Recording',
-                  confirmClass: 'is-danger',
-                  action: stopRecording
-                })}
+                on:click={() =>
+                  requestConfirm({
+                    title: 'Stop Recording?',
+                    message: 'Do you really want to stop the recording?',
+                    confirmLabel: 'Stop Recording',
+                    confirmClass: 'is-danger',
+                    action: stopRecording
+                  })
+                }
                 title="Stop Recording"
               >
                 <span class="icon"><Icon path={mdiStop} /></span>
@@ -687,13 +674,15 @@
             {:else}
               <button
                 class="button is-danger is-light"
-                on:click={() => requestConfirm({
-                  title: 'Start Recording?',
-                  message: 'Do you really want to start the recording?',
-                  confirmLabel: 'Start Recording',
-                  confirmClass: 'is-danger',
-                  action: startRecording
-                })}
+                on:click={() =>
+                  requestConfirm({
+                    title: 'Start Recording?',
+                    message: 'Do you really want to start the recording?',
+                    confirmLabel: 'Start Recording',
+                    confirmClass: 'is-danger',
+                    action: startRecording
+                  })
+                }
                 title="Start Recording"
               >
                 <span class="icon"><Icon path={mdiRecord} /></span>
@@ -781,11 +770,7 @@
               on:click={() => (isIconMode = !isIconMode)}
             >
               <span class="icon">
-                <Icon
-                  path={isIconMode
-                    ? mdiSquareRoundedBadgeOutline
-                    : mdiSquareRoundedBadge}
-                />
+                <Icon path={isIconMode ? mdiSquareRoundedBadgeOutline : mdiSquareRoundedBadge} />
               </span>
             </button>
             <button
@@ -796,9 +781,7 @@
               on:click={toggleReplay}
             >
               <span class="icon">
-                <Icon
-                  path={isReplaying ? mdiMotionPlayOutline : mdiMotionPlay}
-                />
+                <Icon path={isReplaying ? mdiMotionPlayOutline : mdiMotionPlay} />
               </span>
               {#if replayError}<span>{replayError}</span>{/if}
             </button>
@@ -822,17 +805,11 @@
             </button>
             <ProfileSelect />
             <SceneCollectionSelect />
-            <button
-              class="button is-danger is-light"
-              on:click={disconnect}
-              title="Disconnect"
-            >
+            <button class="button is-danger is-light" on:click={disconnect} title="Disconnect">
               <span class="icon"><Icon path={mdiConnection} /></span>
             </button>
           {:else}
-            <button class="button is-danger" disabled
-              >{errorMessage || 'Disconnected'}</button
-            >
+            <button class="button is-danger" disabled>{errorMessage || 'Disconnected'}</button>
           {/if}
           <!-- svelte-ignore a11y-missing-attribute -->
           <button
@@ -857,21 +834,13 @@
       {#if isSceneOnTop}
         <ProgramPreview {imageFormat} />
       {/if}
-      <SceneSwitcher
-        bind:scenes
-        buttonStyle={isIconMode ? 'icon' : 'text'}
-        {editable}
-      />
+      <SceneSwitcher bind:scenes buttonStyle={isIconMode ? 'icon' : 'text'} {editable} />
       {#if !isSceneOnTop}
         <ProgramPreview {imageFormat} />
       {/if}
       {#each scenes as scene}
         {#if scene.sceneName.indexOf('(switch)') > 0}
-          <SourceSwitcher
-            name={scene.sceneName}
-            {imageFormat}
-            buttonStyle="screenshot"
-          />
+          <SourceSwitcher name={scene.sceneName} {imageFormat} buttonStyle="screenshot" />
         {/if}
       {/each}
       <AudioMixer />
@@ -894,9 +863,7 @@
         Welcome to
         <strong>OBS-web</strong>
         - the easiest way to control
-        <a href="https://obsproject.com/" target="_blank" rel="noreferrer"
-          >OBS</a
-        >
+        <a href="https://obsproject.com/" target="_blank" rel="noreferrer">OBS</a>
         remotely!
       </h1>
 
@@ -971,33 +938,26 @@
                 <p class="help">Looking for OBS QR code...</p>
               {/if}
               <p class="help">
-                Find it in OBS under WebSocket Server Settings -> Show Connect
-                Info.
+                Find it in OBS under WebSocket Server Settings -> Show Connect Info.
               </p>
             </section>
             <footer class="modal-card-foot">
-              <button
-                class="button"
-                type="button"
-                on:click={stopQrScanner}
-              >
-                Cancel
-              </button>
+              <button class="button" type="button" on:click={stopQrScanner}>Cancel</button>
             </footer>
           </div>
         </div>
       {/if}
       <p class="help">
-        Make sure that you use <a
-          href="https://github.com/obsproject/obs-studio/releases">OBS v28+</a
-        >
+        Make sure that you use
+        <a href="https://github.com/obsproject/obs-studio/releases">OBS v28+</a>
         or install the
         <a
           href="https://github.com/obsproject/obs-websocket/releases/tag/{OBS_WEBSOCKET_LATEST_VERSION}"
           target="_blank"
           rel="noreferrer"
-          >obs-websocket {OBS_WEBSOCKET_LATEST_VERSION} plugin</a
         >
+          obs-websocket {OBS_WEBSOCKET_LATEST_VERSION} plugin
+        </a>
         for v27. If you use an older version of OBS, see the
         <a href="/v4/">archived OBS-web v4</a> page.
       </p>
@@ -1029,7 +989,12 @@
         <p>{pendingConfirm.message}</p>
       </section>
       <footer class="modal-card-foot">
-        <button class="button" type="button" on:click={cancelPendingAction} data-modal-initial-focus>
+        <button
+          class="button"
+          type="button"
+          on:click={cancelPendingAction}
+          data-modal-initial-focus
+        >
           Cancel
         </button>
         <button
