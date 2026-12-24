@@ -19,7 +19,7 @@
     "bulma": "^1.0.4",
     "compare-versions": "^6.1.1",
     "mdi-svelte": "^1.1.2",
-    "obs-websocket-js": "^5.0.8",
+    "obs-websocket-js": "^5.0.9",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "svelte": "^5.63.0",
