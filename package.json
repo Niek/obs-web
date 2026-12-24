@@ -6,7 +6,8 @@
     "build": "vite build",
     "dev": "vite dev --host --port 8080",
     "start": "vite preview --host --port 8080",
-    "lint": "eslint . --ext .js,.ts,.svelte,.html --fix"
+    "lint": "oxlint --deny-warnings",
+    "format": "oxfmt --write src static/service-worker.js vite.config.js"
   },
   "devDependencies": {
     "@fullhuman/postcss-purgecss": "^9.1.0",
@@ -16,17 +17,14 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "bulma": "^1.0.4",
     "compare-versions": "^6.1.1",
-    "eslint": "^10.17.0",
-    "eslint-plugin-html": "^8.2.1",
-    "eslint-plugin-svelte": "^3.24.1",
     "mdi-svelte": "^1.1.2",
-    "neostandard": "^0.14.2",
     "obs-websocket-js": "^5.0.8",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "sass": "^2.2.0",
     "svelte": "^5.63.0",
-    "svelte-eslint-parser": "^1.13.0",
     "terser": "^5.51.4",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4"
   },
   "overrides": {
