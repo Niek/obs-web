@@ -13,9 +13,9 @@
   "devDependencies": {
     "@fullhuman/postcss-purgecss": "^9.1.0",
     "@mdi/js": "^7.4.47",
-    "@sveltejs/adapter-static": "^4.0.1",
-    "@sveltejs/kit": "^3.5.3",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/adapter-static": "^4.0.2",
+    "@sveltejs/kit": "^3.7.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "bulma": "^1.0.4",
     "compare-versions": "^6.1.1",
     "mdi-svelte": "^1.1.2",
@@ -25,6 +25,6 @@
     "svelte": "^5.63.0",
     "terser": "^5.51.4",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   }
 }
